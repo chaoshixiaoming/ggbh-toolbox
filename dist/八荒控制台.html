@@ -111,6 +111,9 @@
   .srow .sn{flex:1;font-size:13.5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .srow .sm{font-size:11.5px;color:var(--dim);font-variant-numeric:tabular-nums;flex:none}
   .srow button{padding:6px 11px;font-size:12.5px;flex:none}
+  .srow{flex-wrap:wrap}
+  .sdesc{flex:1 1 100%;font-size:11.5px;color:var(--dim);line-height:1.6;
+    margin-top:2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
   .empty{color:var(--dim);font-size:13px;padding:18px 2px}
 
   .tabs{display:flex;gap:8px;margin-bottom:16px}
@@ -250,6 +253,25 @@
     </section>
   </div>
 
+  <section class="card" style="margin-top:16px">
+    <h2>地图　<span id="mapinfo" style="color:var(--dim);font-weight:400;letter-spacing:0"></span></h2>
+
+    <div class="row" style="margin-bottom:10px">
+      <button class="primary" id="unlockmap" style="flex:1">解锁全图（可能卡一下）</button>
+    </div>
+
+    <div class="row">
+      <label>坐标</label>
+      <input id="tx" type="number" value="100" min="1" max="400" class="pin" style="flex:1;width:auto" placeholder="X">
+      <input id="ty" type="number" value="100" min="1" max="400" class="pin" style="flex:1;width:auto" placeholder="Y">
+      <button id="dotp">传送</button>
+    </div>
+
+    <div class="hint" style="margin-top:12px">
+      地图界面里 <b>双击鼠标左键</b> 也能直接传送到指向的格子（读的是地图 UI 当前选中的格子坐标）。
+    </div>
+  </section>
+
   <!-- 武技面板暂时隐藏：武技由 ItemSkill 模板(类型/境界/层) + 前缀随机生成，
        游戏没有固定武技名表，按 ID 列举会得到无意义编号。待确认生成方式后再启用。 -->
   <section class="card" id="skillcard" style="margin-top:16px;display:none">
@@ -264,6 +286,20 @@
       <input id="q" placeholder="搜索名称或 ID…">
     </div>
     <div class="skilllist" id="skills"><div class="empty">等待游戏连接…</div></div>
+  </section>
+
+  <section class="card" style="margin-top:16px">
+    <h2>气运　<span id="lcount" style="color:var(--dim);font-weight:400;letter-spacing:0"></span></h2>
+    <div class="mats" id="lucks"><span class="empty">等待游戏连接…</span></div>
+
+    <div style="margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)">
+      <div class="toolbar">
+        <input id="lq" placeholder="搜索气运名或 ID，添加…">
+      </div>
+      <div class="skilllist" id="lucklist" style="max-height:300px">
+        <div class="empty">输入关键词搜索气运</div>
+      </div>
+    </div>
   </section>
 
   <section class="card" style="margin-top:16px">
@@ -399,6 +435,7 @@
     setBar("en", s.health, s.healthMax);
     setBar("mo", s.mood, s.moodMax);
     $("age").textContent = s.age;
+    if (s.px !== undefined) $("mapinfo").textContent = "当前坐标 (" + s.px + ", " + s.py + ")";
     $("life").textContent = s.life;
     $("hk").textContent = s.hotkeys ? "开" : "关";
 
@@ -438,6 +475,8 @@
       loadPartners();
       loadNpcs();
       loadSchool();
+      loadLucks();
+      loadLuckPool();
     }).catch(function () {
       if (connected) { setConn(false); log("与游戏的连接已断开", true); }
       else { setConn(false); }
@@ -481,6 +520,11 @@
       npexp: "增加对方修为",
       marry: "结为道侣",
       school: "宗门操作",
+      luckadd: "添加气运",
+      luckdel: "移除气运",
+      luckcustom: "自定义气运",
+      unlockmap: "解锁全图",
+      tp: "传送",
       autofill: "切换自动补满",
       hotkeys: "切换热键"
     })[n] || n;
@@ -915,6 +959,168 @@
   $("matall").addEventListener("click", function () {
     if (connected) act("upmat");
   });
+
+  // ---------------- 地图 ----------------
+
+  $("unlockmap").addEventListener("click", function () {
+    if (!connected) return;
+    if (!window.confirm("解锁全部地图格子？\n200×200 会产生一次明显卡顿，属正常。")) return;
+    act("unlockmap");
+  });
+
+  $("dotp").addEventListener("click", function () {
+    if (!connected) return;
+    var x = parseInt($("tx").value, 10);
+    var y = parseInt($("ty").value, 10);
+    if (!x || !y || x < 1 || y < 1) { log("坐标无效", true); return; }
+    act("tp", x, String(y));
+  });
+
+  // ---------------- 气运 ----------------
+
+  var lucks = [];
+  var luckPool = [];
+  var luckReady = false;
+
+  function loadLucks() {
+    if (!connected) return;
+    request("/api/lucks").then(function (r) {
+      if (Array.isArray(r)) { lucks = r; renderLucks(); }
+    }).catch(function () { });
+  }
+
+  function renderLucks() {
+    var box = $("lucks");
+    if (!lucks.length) {
+      box.innerHTML = '<span class="empty">' +
+        (connected ? "当前没有气运（或还没读取到）" : "等待游戏连接…") + "</span>";
+      $("lcount").textContent = "";
+      return;
+    }
+    $("lcount").textContent = "（" + lucks.length + " 条，点击可移除）";
+    box.innerHTML = "";
+    lucks.forEach(function (l) {
+      var pill = document.createElement("span");
+      pill.className = "mpill";
+      pill.textContent = l.n;
+      pill.title = l.n + "（ID " + l.id + "，类型 " + l.t + "）" + (l.d ? "\\n" + l.d : "") + "\\n点击移除";
+      pill.addEventListener("click", function () {
+        if (!window.confirm("移除气运「" + l.n + "」？")) return;
+        act("luckdel", l.id);
+        setTimeout(loadLucks, 800);
+      });
+      box.appendChild(pill);
+    });
+  }
+
+  function loadLuckPool() {
+    if (luckReady || !connected) return;
+    request("/api/luckpool").then(function (r) {
+      if (Array.isArray(r) && r.length) {
+        luckPool = r;
+        luckReady = true;
+        renderLuckPool();
+        log("气运池已加载，共 " + r.length + " 条");
+      }
+    }).catch(function () { });
+  }
+
+  var luckHits = [];
+  var luckShown = 0;
+  var LUCK_PAGE = 60;
+
+  function filterLucks() {
+    var q = ($("lq").value || "").trim().toLowerCase();
+    luckHits = luckPool.filter(function (l) {
+      if (!q) return true;
+      return l.n.toLowerCase().indexOf(q) >= 0
+        || String(l.id).indexOf(q) >= 0
+        || (l.d && l.d.toLowerCase().indexOf(q) >= 0);
+    });
+    luckHits.sort(function (a, b) { return a.t - b.t || a.id - b.id; });
+  }
+
+  function renderLuckPool() {
+    var box = $("lucklist");
+
+    if (!luckPool.length) {
+      box.innerHTML = '<div class="empty">' + (connected ? "读取气运池…" : "等待游戏连接…") + "</div>";
+      return;
+    }
+
+    filterLucks();
+    luckShown = 0;
+    box.innerHTML = "";
+
+    if (!luckHits.length) {
+      box.innerHTML = '<div class="empty">没有匹配的气运</div>';
+      return;
+    }
+
+    appendLucks(0);
+  }
+
+  function appendLucks() {
+    var box = $("lucklist");
+    var end = Math.min(luckShown + LUCK_PAGE, luckHits.length);
+
+    for (var i = luckShown; i < end; i++) {
+      (function (l) {
+        var row = document.createElement("div");
+        row.className = "srow";
+
+        var nm = document.createElement("div");
+        nm.className = "sn";
+        nm.textContent = l.n;
+        nm.title = "ID " + l.id + " · 类型 " + l.t + " · 等级 " + l.l;
+
+        var meta = document.createElement("div");
+        meta.className = "sm";
+        meta.textContent = "类型" + l.t + " · " + l.id;
+
+        var add = document.createElement("button");
+        add.textContent = "添加";
+        add.addEventListener("click", function () { act("luckadd", l.id); setTimeout(loadLucks, 800); });
+
+        var copy = document.createElement("button");
+        copy.textContent = "自定义";
+        copy.title = "复制这个气运的效果，改成你起的名字";
+        copy.addEventListener("click", function () {
+          var name = window.prompt("新气运的名字（效果复制自「" + l.n + "」）", l.n + "·改");
+          if (!name) return;
+          act("luckcustom", l.id, name);
+          setTimeout(function () { luckReady = false; loadLucks(); loadLuckPool(); }, 1200);
+        });
+
+        row.appendChild(nm); row.appendChild(meta); row.appendChild(add); row.appendChild(copy);
+
+        if (l.d) {
+          var desc = document.createElement("div");
+          desc.className = "sdesc";
+          desc.textContent = l.d;
+          desc.title = l.d;
+          row.appendChild(desc);
+        }
+
+        box.appendChild(row);
+      })(luckHits[i]);
+    }
+
+    luckShown = end;
+
+    var old = box.querySelector(".catmore");
+    if (old) old.remove();
+
+    if (luckShown < luckHits.length) {
+      var more = document.createElement("div");
+      more.className = "catmore";
+      more.textContent = "还有 " + (luckHits.length - luckShown) + " 条，点击加载更多（共 " + luckHits.length + " 条）";
+      more.onclick = appendLucks;
+      box.appendChild(more);
+    }
+  }
+
+  $("lq").addEventListener("input", renderLuckPool);
 
   // ---------------- 宗门 ----------------
 

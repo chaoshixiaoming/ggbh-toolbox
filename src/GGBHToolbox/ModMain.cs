@@ -7,10 +7,11 @@ using System.Net.Sockets;
 using System.Reflection;
 using System.Text;
 using System.Threading;
+using HarmonyLib;
 using MelonLoader;
 using UnityEngine;
 
-[assembly: MelonInfo(typeof(GGBHToolbox.Toolbox), "八荒工具箱", "2.10.0", "dsh")]
+[assembly: MelonInfo(typeof(GGBHToolbox.Toolbox), "八荒工具箱", "2.13.2", "dsh")]
 [assembly: MelonGame(null, null)]
 
 namespace GGBHToolbox
@@ -23,7 +24,7 @@ namespace GGBHToolbox
     public class Toolbox : MelonMod
     {
         private const string TAG = "[八荒工具箱] ";
-        private const string VERSION = "2.10.0";
+        private const string VERSION = "2.13.2";
         private const int PORT = 47653;
         private const int MONEY_ADD = 100000;
         private const int EXP_ADD = 5000;
@@ -67,12 +68,21 @@ namespace GGBHToolbox
         private static volatile string _schoolJson = "{\"inSchool\":false}";
         private static volatile bool _wantSchool;
 
+        // 气运：当前列表 + 全量池
+        private static volatile string _lucksJson = "[]";
+        private static volatile bool _wantLucks;
+        private static volatile string _luckPoolJson;
+        private static volatile bool _wantLuckPool;
+
         // ---------------- 生命周期 ----------------
 
         public override void OnApplicationStart()
         {
             StartServer();
             MelonLogger.Msg("已加载 v" + VERSION + "，网页控制台: http://127.0.0.1:" + PORT + "/");
+
+            // 双击传送改为直接读 SceneType.map.world.curSelectPoint，
+            // 不再依赖 Harmony 注入（IL2CPP 下给 Vector2Int 参数的方法挂 Postfix 会失败）。
         }
 
         public override void OnApplicationQuit()
@@ -91,6 +101,10 @@ namespace GGBHToolbox
                 if (_wantPartners) { _wantPartners = false; RebuildPartners(); }
                 if (_wantNpcs && _npcsJson == null) TryBuildNpcs();
                 if (_wantSchool) { _wantSchool = false; RebuildSchool(); }
+                if (_wantLucks) { _wantLucks = false; RebuildLucks(); }
+                if (_wantLuckPool && _luckPoolJson == null) TryBuildLuckPool();
+
+                HandleMapDoubleClick();
 
                 if (_hotkeyPause > 0) { _hotkeyPause--; return; }
                 HandleAlwaysKeys();          // 总开关和帮助：任何时候都要响应
@@ -219,6 +233,11 @@ namespace GGBHToolbox
                 case "npexp": AddPartnerExp(a1, ParseInt(a2, 1000)); break;
                 case "marry": MarryUnit(a1, a2); break;
                 case "school": SchoolAction(a1, ParseInt(a2, 0)); break;
+                case "luckadd": LuckAdd(n); break;
+                case "luckdel": LuckDel(n); break;
+                case "luckcustom": LuckCustom(a1, a2); break;
+                case "unlockmap": UnlockMap(); break;
+                case "tp": Teleport(n, ParseInt(a2, 0)); break;
                 case "autofill": _autoFill = a1 == "1"; Tip(_autoFill ? "自动补满：开" : "自动补满：关"); break;
                 case "hotkeys": _enabled = a1 == "1"; break;
                 default: MelonLogger.Warning("未知指令: " + name); break;
@@ -922,6 +941,453 @@ namespace GGBHToolbox
             }
         }
 
+        // ---------------- 气运 ----------------
+
+        private static void RebuildLucks()
+        {
+            List<string> parts = new List<string>();
+
+            try
+            {
+                WorldUnitBase p = GetPlayer();
+                var list = p == null ? null : p.allLuck;
+
+                if (list != null)
+                {
+                    for (int i = 0; i < list.Count; i++)
+                    {
+                        WorldUnitLuckBase l = list[i];
+                        if (l == null) continue;
+
+                        string nm = "";
+                        string tips = "";
+                        int id = 0, type = 0, level = 0;
+
+                        try
+                        {
+                            ConfRoleCreateFeatureItem conf = l.luckConf;
+                            if (conf != null)
+                            {
+                                id = conf.id;
+                                nm = GameTool.LS(conf.name);
+                                tips = GameTool.LS(conf.tips);
+                                type = conf.type;
+                                level = conf.level;
+                            }
+                        }
+                        catch (Exception) { }
+
+                        if (string.IsNullOrEmpty(nm)) nm = "气运" + id;
+
+                        parts.Add(string.Format("{{\"id\":{0},\"n\":\"{1}\",\"t\":{2},\"l\":{3},\"d\":\"{4}\"}}",
+                            id, JsonEscape(nm), type, level, JsonEscape(tips)));
+                    }
+                }
+            }
+            catch (Exception e)
+            {
+                MelonLogger.Warning("读取气运失败: " + e.Message);
+            }
+
+            _lucksJson = "[" + string.Join(",", parts.ToArray()) + "]";
+        }
+
+        /// <summary>全量气运池，供网页搜索。1248 条，首次请求时构建一次。</summary>
+        private static void TryBuildLuckPool()
+        {
+            try
+            {
+                if (g.conf == null || g.conf.roleCreateFeature == null) return;
+
+                var list = g.conf.roleCreateFeature._allConfList;
+                if (list == null || list.Count == 0) return;
+
+                StringBuilder sb = new StringBuilder(256 * 1024);
+                sb.Append('[');
+                bool first = true;
+                int n = 0;
+
+                for (int i = 0; i < list.Count; i++)
+                {
+                    ConfRoleCreateFeatureItem c = list[i];
+                    if (c == null || c.id <= 0) continue;
+
+                    string nm, tips;
+                    try { nm = GameTool.LS(c.name); }
+                    catch (Exception) { nm = c.name; }
+                    if (string.IsNullOrEmpty(nm)) continue;
+                    try { tips = GameTool.LS(c.tips); }
+                    catch (Exception) { tips = c.tips; }
+
+                    if (!first) sb.Append(',');
+                    first = false;
+                    n++;
+
+                    sb.AppendFormat("{{\"id\":{0},\"n\":\"{1}\",\"t\":{2},\"l\":{3},\"d\":\"{4}\"}}",
+                        c.id, JsonEscape(nm), c.type, c.level, JsonEscape(tips));
+                }
+
+                sb.Append(']');
+                _luckPoolJson = sb.ToString();
+                MelonLogger.Msg("气运池已缓存，共 " + n + " 条");
+            }
+            catch (Exception e)
+            {
+                MelonLogger.Warning("构建气运池失败（会重试）: " + e.Message);
+            }
+        }
+
+        private static void LuckAdd(int id)
+        {
+            WorldUnitBase u = GetPlayer();
+            if (u == null) { Tip("还没有进入存档"); return; }
+            if (id <= 0) { Tip("气运 ID 无效"); return; }
+
+            try
+            {
+                ConfRoleCreateFeatureItem conf = g.conf.roleCreateFeature.GetItem(id);
+                if (conf == null) { Tip("没有这个气运 ID: " + id); return; }
+
+                int r = u.CreateAction(new UnitActionLuckAdd(id), true);
+                Tip(r == 0 ? ("已添加气运：" + GameTool.LS(conf.name)) : ("添加被拒绝（返回 " + r + "）"));
+                _wantLucks = true;
+            }
+            catch (Exception e)
+            {
+                MelonLogger.Error("添加气运失败: " + e.Message);
+                Tip("添加气运失败，详见日志");
+            }
+        }
+
+        private static void LuckDel(int id)
+        {
+            WorldUnitBase u = GetPlayer();
+            if (u == null) { Tip("还没有进入存档"); return; }
+            if (id <= 0) { Tip("气运 ID 无效"); return; }
+
+            try
+            {
+                int r = u.CreateAction(new UnitActionLuckDel(id), true);
+                Tip(r == 0 ? "已移除该气运" : ("移除被拒绝（返回 " + r + "）"));
+                _wantLucks = true;
+            }
+            catch (Exception e)
+            {
+                MelonLogger.Error("移除气运失败: " + e.Message);
+                Tip("移除气运失败，详见日志");
+            }
+        }
+
+        /// <summary>
+        /// 自定义气运：复制一个现有气运的配置（继承其 effect 效果串），换 id 和新名字后注册进运行时配置表，再正常添加。
+        /// 效果必须复用已有 RoleEffect，所以"自定义"的是名字与外观，数值效果来自模板。
+        /// </summary>
+        private static void LuckCustom(string baseIdStr, string newName)
+        {
+            WorldUnitBase u = GetPlayer();
+            if (u == null) { Tip("还没有进入存档"); return; }
+
+            int baseId = ParseInt(baseIdStr, 0);
+            if (baseId <= 0) { Tip("模板气运 ID 无效"); return; }
+            if (string.IsNullOrEmpty(newName)) { Tip("名字不能为空"); return; }
+            if (newName.Length > 24) newName = newName.Substring(0, 24);
+
+            ConfRoleCreateFeatureItem baseConf = g.conf.roleCreateFeature.GetItem(baseId);
+            if (baseConf == null) { Tip("找不到模板气运: " + baseId); return; }
+
+            try
+            {
+                int newId = NextCustomLuckId();
+
+                ConfRoleCreateFeatureItem item = new ConfRoleCreateFeatureItem(
+                    newId,
+                    baseConf.type,
+                    baseConf.group,
+                    baseConf.level,
+                    baseConf.duration,
+                    baseConf.refreshType,
+                    baseConf.conceal,
+                    newName,                 // 直接写中文，LS 找不到会回退原串
+                    baseConf.effect,         // 继承效果
+                    newName,                 // tips
+                    baseConf.iconAndDesc,
+                    baseConf.lockLuck,
+                    baseConf.introduceText,
+                    baseConf.weight,
+                    baseConf.globalMax);
+
+                g.conf.roleCreateFeature.AddItem(item);
+
+                int r = u.CreateAction(new UnitActionLuckAdd(newId), true);
+                Tip(r == 0 ? ("已创建并添加气运：" + newName) : ("创建成功但添加被拒绝（返回 " + r + "）"));
+
+                _luckPoolJson = null;
+                _wantLuckPool = false;
+                _wantLucks = true;
+            }
+            catch (Exception e)
+            {
+                MelonLogger.Error("自定义气运失败: " + e.Message);
+                Tip("自定义气运失败，详见日志");
+            }
+        }
+
+        private static int _customLuckSeq;
+
+        /// <summary>分配一个不与现有配置冲突的自定义气运 id</summary>
+        private static int NextCustomLuckId()
+        {
+            if (_customLuckSeq == 0) _customLuckSeq = 900000000;
+            while (g.conf.roleCreateFeature.GetItem(_customLuckSeq) != null && _customLuckSeq < 999999999)
+            {
+                _customLuckSeq++;
+                }
+            return _customLuckSeq++;
+        }
+
+        // ---------------- 地图：解锁 / 传送 ----------------
+
+        private static float _lastClickTime;
+        private static bool _mapDblClick = true;
+
+        // 地图 UI 每次更新格子信息时，由 Harmony 补丁写入，供双击传送使用
+        private static Vector2Int _hoverPoint;
+        private static float _hoverTime = -999f;
+
+        internal static void OnGridInfoPoint(Vector2Int p)
+        {
+            OnMapPoint("legacy", p);
+        }
+
+        private static float _lastProbeLog = -999f;
+
+        /// <summary>
+        /// 判断当前是否禁止"双击传送"。
+        /// 返回 null 表示允许；否则返回被拦截的原因（写进日志用）。
+        /// </summary>
+        private static string MapTeleportBlockedBy()
+        {
+            // 地图场景 / 管理器不可用
+            MapWorldMgr mw = null;
+            try { mw = SceneType.map.world; }
+            catch (Exception) { return "no-map-scene"; }
+            if (mw == null) return "no-map-mgr";
+
+            // 管理器判定当前不能移动（开 UI、过场、移动中等）
+            try
+            {
+                if (!mw.IsCanMove()) return "cannot-move";
+            }
+            catch (Exception) { }
+
+            // 鼠标压在 UI 上（背包、菜单、按钮、提示框）
+            try
+            {
+                UnityEngine.EventSystems.EventSystem es = UnityEngine.EventSystems.EventSystem.current;
+                if (es != null && es.IsPointerOverGameObject()) return "over-ui";
+            }
+            catch (Exception) { }
+
+            return null;
+        }
+
+        /// <summary>地图各回调统一入口：记录坐标 + 限流打日志</summary>
+        internal static void OnMapPoint(string src, Vector2Int p)
+        {
+            _hoverPoint = p;
+            _hoverTime = Time.unscaledTime;
+
+            if (Time.unscaledTime - _lastProbeLog > 0.2f)
+            {
+                _lastProbeLog = Time.unscaledTime;
+                MelonLogger.Msg("地图坐标回调 " + src + " -> (" + p.x + "," + p.y + ")");
+            }
+        }
+
+        /// <summary>
+        /// 地图界面双击左键传送。
+        /// 坐标优先取 Harmony 补丁记录的「地图 UI 最近一次更新的格子」，取不到再退回 UIMapMainGridInfo.point。
+        /// </summary>
+        private static void HandleMapDoubleClick()
+        {
+            if (!_mapDblClick) return;
+            if (!Input.GetMouseButtonDown(0)) return;
+
+            float now = Time.unscaledTime;
+            bool dbl = (now - _lastClickTime) < 0.35f;
+            _lastClickTime = now;
+            if (!dbl) return;
+
+            // 闸门：只有"在大地图上、且没被 UI 挡住"才允许传送，
+            // 否则在背包里双击丢道具也会触发传送。
+            string block = MapTeleportBlockedBy();
+            if (block != null)
+            {
+                if (Time.unscaledTime - _lastProbeLog > 0.5f)
+                {
+                    _lastProbeLog = Time.unscaledTime;
+                    MelonLogger.Msg("双击忽略: " + block);
+                }
+                return;
+            }
+
+            int x = 0, y = 0;
+            string diag = "";
+
+            MapWorldMgr mw = null;
+            CameraCtrl cc = null;
+            try { SceneMap sm = SceneType.map; mw = sm.world; cc = sm.cameraCtrl; }
+            catch (Exception e) { diag += " scene-ex:" + e.GetType().Name; }
+
+            // 候选 1：地图当前选中格
+            if (mw != null)
+            {
+                Vector2Int p1 = mw.curSelectPoint;
+                diag += " cur=(" + p1.x + "," + p1.y + ")";
+                if (p1.x > 0 && p1.y > 0) { x = p1.x; y = p1.y; }
+            }
+
+            // 候选 2：管理器记录的鼠标世界坐标
+            if (x <= 0 && mw != null)
+            {
+                Vector2 lm = mw.lastMousePosi;
+                if (lm.x != 0f || lm.y != 0f)
+                {
+                    Vector2Int p2 = mw.WorldToPoint(lm);
+                    diag += " lm=(" + p2.x + "," + p2.y + ")";
+                    if (p2.x > 0 && p2.y > 0) { x = p2.x; y = p2.y; }
+                }
+                else diag += " lm=0";
+            }
+
+            // 候选 3：地图相机（SceneMap.cameraCtrl.ca）
+            if (x <= 0 && mw != null && cc != null && cc.ca != null)
+            {
+                try
+                {
+                    Camera cam = cc.ca;
+                    Vector3 sp = new Vector3(Input.mousePosition.x, Input.mousePosition.y, -cam.transform.position.z);
+                    Vector3 wp = cam.ScreenToWorldPoint(sp);
+                    Vector2Int p3 = mw.WorldToPoint(new Vector2(wp.x, wp.y));
+                    diag += " camctrl=(" + p3.x + "," + p3.y + ")";
+                    if (p3.x > 0 && p3.y > 0) { x = p3.x; y = p3.y; }
+                }
+                catch (Exception e) { diag += " camctrl-ex:" + e.GetType().Name; }
+            }
+
+            // 候选 4：主相机
+            if (x <= 0 && mw != null)
+            {
+                try
+                {
+                    Camera cam = Camera.main;
+                    if (cam != null)
+                    {
+                        Vector3 sp = new Vector3(Input.mousePosition.x, Input.mousePosition.y, -cam.transform.position.z);
+                        Vector3 wp = cam.ScreenToWorldPoint(sp);
+                        Vector2Int p4 = mw.WorldToPoint(new Vector2(wp.x, wp.y));
+                        diag += " main=(" + p4.x + "," + p4.y + ")";
+                        if (p4.x > 0 && p4.y > 0) { x = p4.x; y = p4.y; }
+                    }
+                    else diag += " main=null";
+                }
+                catch (Exception e) { diag += " main-ex:" + e.GetType().Name; }
+            }
+
+            MelonLogger.Msg("双击候选:" + diag + " 选中=(" + x + "," + y + ")");
+
+            if (x <= 0 || y <= 0) return;
+            Teleport(x, y);
+        }
+
+        /// <summary>
+        /// 解锁全图。逐格写入 openGridPoints（已探索）与 viewGridPoints（可见）。
+        /// 每格一次 interop 调用，200×200 的量级会有一次明显卡顿，属预期。
+        /// </summary>
+        private static void UnlockMap()
+        {
+            try
+            {
+                if (g.data == null || g.data.dataGrid == null || g.data.dataMap == null)
+                {
+                    Tip("地图还没加载");
+                    return;
+                }
+
+                DataGrid.Grid grid = g.data.dataGrid.data;
+                DataMap.Map map = g.data.dataMap.data;
+                if (grid == null || map == null) { Tip("地图数据为空"); return; }
+
+                int w = grid.mapWidth;
+                int h = grid.mapHeight;
+                if (w <= 0 || h <= 0) { Tip("地图尺寸异常: " + w + "x" + h); return; }
+
+                int opened = 0;
+                int viewed = 0;
+
+                for (int x = 0; x < w; x++)
+                {
+                    for (int y = 0; y < h; y++)
+                    {
+                        Vector2Int p = new Vector2Int(x, y);
+                        try
+                        {
+                            if (!map.IsOpenGrid(p)) { map.AddOpenGrid(p); opened++; }
+                            map.AddViewGrid(p);
+                            viewed++;
+                        }
+                        catch (Exception) { }
+                    }
+                }
+
+                Tip("全图解锁完成：新开 " + opened + " 格，可见 " + viewed + " 格（" + w + "×" + h + "）");
+                MelonLogger.Msg("全图解锁: 新开=" + opened + " 可见=" + viewed + " 尺寸=" + w + "x" + h);
+            }
+            catch (Exception e)
+            {
+                MelonLogger.Error("解锁全图失败: " + e.Message);
+                Tip("解锁全图失败，详见日志");
+            }
+        }
+
+        /// <summary>
+        /// 传送到指定坐标。优先走官方的 UnitActionMovePlayer（会处理路径、天数、事件）；
+        /// 被判定拒绝时退回直接设置坐标。
+        /// </summary>
+        private static void Teleport(int x, int y)
+        {
+            WorldUnitBase u = GetPlayer();
+            if (u == null) { Tip("还没有进入存档"); return; }
+
+            if (x <= 0 || y <= 0) { Tip("坐标要大于 0（地图约 1-200）"); return; }
+
+            Vector2Int p = new Vector2Int(x, y);
+
+            try
+            {
+                UnitActionMovePlayer act = new UnitActionMovePlayer(p);
+                int r = u.CreateAction(act, true);
+
+                if (r == 0)
+                {
+                    Tip("已传送到 (" + x + ", " + y + ")");
+                }
+                else
+                {
+                    u.data.unitData.SetPoint(p);
+                    try { g.data.dataMap.data.OpenMask(p, 3, true); } catch (Exception) { }
+                    Tip("官方移动被拒(返回 " + r + ")，已直接设置坐标 (" + x + ", " + y + ")");
+                }
+
+                MelonLogger.Msg("传送 (" + x + "," + y + ") 结果=" + r);
+            }
+            catch (Exception e)
+            {
+                MelonLogger.Error("传送失败: " + e.Message);
+                Tip("传送失败，详见日志");
+            }
+        }
+
         // ---------------- 状态快照（每帧刷新，HTTP 线程只读字符串）----------------
 
         private static void UpdateStatus()
@@ -948,13 +1414,14 @@ namespace GGBHToolbox
                 "\"sp\":{6},\"spMax\":{7},\"dp\":{8},\"dpMax\":{9}," +
                 "\"health\":{10},\"healthMax\":{11},\"energy\":{12},\"energyMax\":{13}," +
                 "\"mood\":{14},\"moodMax\":{15},\"age\":{16},\"life\":{17}," +
-                "\"autoFill\":{18},\"hotkeys\":{19},\"mat\":{20}}}",
+                "\"autoFill\":{18},\"hotkeys\":{19},\"mat\":{20},\"px\":{21},\"py\":{22}}}",
                 name, d.GetGrade(),
                 d.hp.value, d.hpMax.value, d.mp.value, d.mpMax.value,
                 d.sp.value, d.spMax.value, d.dp.value, d.dpMax.value,
                 d.health.value, d.healthMax.value, d.energy.value, d.energyMax.value,
                 d.mood.value, d.moodMax.value, d.age.value, d.life.value,
-                _autoFill ? "true" : "false", _enabled ? "true" : "false", _matJson);
+                _autoFill ? "true" : "false", _enabled ? "true" : "false", _matJson,
+                u.data.unitData.pointX, u.data.unitData.pointY);
         }
 
         /// <summary>
@@ -1134,6 +1601,26 @@ namespace GGBHToolbox
                 return;
             }
 
+            if (route == "/api/lucks")
+            {
+                _wantLucks = true;
+                WriteJson(ns, _lucksJson);
+                return;
+            }
+
+            if (route == "/api/luckpool")
+            {
+                string js = _luckPoolJson;
+                if (js == null)
+                {
+                    _wantLuckPool = true;
+                    WriteJson(ns, "{\"ok\":false,\"ready\":false}");
+                    return;
+                }
+                WriteJson(ns, js);
+                return;
+            }
+
             if (route == "/api/school")
             {
                 _wantSchool = true;
@@ -1243,6 +1730,11 @@ namespace GGBHToolbox
                 case "npexp":
                 case "marry":
                 case "school":
+                case "luckadd":
+                case "luckdel":
+                case "luckcustom":
+                case "unlockmap":
+                case "tp":
                 case "autofill":
                 case "hotkeys":
                     return true;
@@ -1405,6 +1897,57 @@ namespace GGBHToolbox
             try { UITipItem.AddTip(text, 3f); }
             catch (Exception) { }
             MelonLogger.Msg(text);
+        }
+    }
+    /// <summary>
+    /// 地图坐标探针：地图上所有可能携带"格子坐标"的回调都挂上日志，
+    /// 用来确定哪个是关键入口（实测 UpdateGridInfo 从不触发）。
+    /// </summary>
+    internal static class MapProbe
+    {
+        internal static void OpenGridInfo(Vector2Int p) { Toolbox.OnMapPoint("OpenGridInfo", p); }
+        internal static void OpenGridClickInfo(Vector2Int p) { Toolbox.OnMapPoint("OpenGridClickInfo", p); }
+        internal static void UpdateUI(Vector2Int p) { Toolbox.OnMapPoint("GridInfo.UpdateUI", p); }
+        internal static void UpdateGridInfo(Vector2Int p) { Toolbox.OnMapPoint("GridInfo.UpdateGridInfo", p); }
+        internal static void SetPoint(Vector2Int p) { Toolbox.OnMapPoint("GridInfo.set_point", p); }
+
+        internal static void TryAll(HarmonyLib.Harmony h)
+        {
+            Bind(h, typeof(UIMapMain), "OpenGridInfo", "MapProbe.OpenGridInfo");
+            Bind(h, typeof(UIMapMain), "OpenGridClickInfo", "MapProbe.OpenGridClickInfo");
+            Bind(h, typeof(UIMapMainGridInfo), "UpdateUI", "MapProbe.UpdateUI");
+            Bind(h, typeof(UIMapMainGridInfo), "UpdateGridInfo", "MapProbe.UpdateGridInfo");
+
+            try
+            {
+                var setter = AccessTools.PropertySetter(typeof(UIMapMainGridInfo), "point");
+                if (setter != null)
+                {
+                    var setPost = typeof(MapProbe).GetMethod("SetPoint",
+                        BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
+                    h.Patch(setter, null, new HarmonyMethod(setPost));
+                    MelonLogger.Msg("探针已挂: GridInfo.set_point");
+                }
+            }
+            catch (Exception e) { MelonLogger.Warning("探针 set_point 失败: " + e.Message); }
+        }
+
+        private static void Bind(HarmonyLib.Harmony h, Type type, string method, string postfixName)
+        {
+            try
+            {
+                var mi = AccessTools.Method(type, method, new Type[] { typeof(Vector2Int) });
+                if (mi == null) { MelonLogger.Warning("找不到方法: " + type.Name + "." + method); return; }
+
+                var post = typeof(MapProbe).GetMethod(postfixName,
+                    BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
+                h.Patch(mi, null, new HarmonyMethod(post));
+                MelonLogger.Msg("探针已挂: " + type.Name + "." + method);
+            }
+            catch (Exception e)
+            {
+                MelonLogger.Warning("探针 " + method + " 失败: " + e.Message);
+            }
         }
     }
 }
