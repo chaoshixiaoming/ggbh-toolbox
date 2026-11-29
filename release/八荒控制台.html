@@ -1,0 +1,1153 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>八荒工具箱 · 控制台</title>
+<style>
+  :root{
+    --bg:#0e1117; --panel:#161b24; --panel2:#1d2430;
+    --line:#2a3442; --text:#e6edf3; --dim:#8b98a9;
+    --accent:#4ea1ff; --good:#3ddc97; --warn:#ffb454; --bad:#ff6b6b;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; min-height:100vh; background:
+      radial-gradient(1200px 600px at 15% -10%, #1b2740 0%, transparent 60%),
+      radial-gradient(900px 500px at 90% 0%, #1a2b2a 0%, transparent 55%),
+      var(--bg);
+    color:var(--text);
+    font-family:"Microsoft YaHei UI","Microsoft YaHei",-apple-system,Segoe UI,sans-serif;
+    padding:28px 20px 56px;
+  }
+  .wrap{max-width:1040px;margin:0 auto}
+  header{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:22px}
+  h1{font-size:20px;font-weight:600;margin:0;letter-spacing:.5px}
+  .sub{color:var(--dim);font-size:12.5px}
+  .pill{
+    margin-left:auto;display:flex;align-items:center;gap:8px;
+    background:var(--panel);border:1px solid var(--line);
+    padding:7px 13px;border-radius:999px;font-size:13px;
+  }
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--dim);transition:.25s}
+  .dot.on{background:var(--good);box-shadow:0 0 10px var(--good)}
+  .dot.off{background:var(--bad)}
+
+  .grid{display:grid;grid-template-columns:1.05fr .95fr;gap:16px}
+  @media(max-width:860px){.grid{grid-template-columns:1fr}}
+
+  .card{
+    background:linear-gradient(180deg,rgba(255,255,255,.03),rgba(255,255,255,0)) , var(--panel);
+    border:1px solid var(--line);border-radius:14px;padding:18px;
+  }
+  .card h2{font-size:13px;font-weight:600;color:var(--dim);margin:0 0 16px;letter-spacing:1.2px}
+
+  .who{display:flex;align-items:baseline;gap:12px;margin-bottom:18px}
+  .name{font-size:19px;font-weight:600}
+  .grade{font-size:12.5px;color:var(--accent);background:rgba(78,161,255,.12);
+    border:1px solid rgba(78,161,255,.25);padding:2px 9px;border-radius:6px}
+
+  .bar{margin-bottom:12px}
+  .bar-top{display:flex;justify-content:space-between;font-size:12.5px;color:var(--dim);margin-bottom:5px}
+  .bar-top b{color:var(--text);font-weight:500;font-variant-numeric:tabular-nums}
+  .track{height:7px;border-radius:99px;background:#0b0f15;overflow:hidden;border:1px solid #202836}
+  .fill{height:100%;width:0;border-radius:99px;transition:width .35s ease}
+  .f-hp{background:linear-gradient(90deg,#ff6b6b,#ff9d7a)}
+  .f-mp{background:linear-gradient(90deg,#4ea1ff,#7dd3ff)}
+  .f-sp{background:linear-gradient(90deg,#ffb454,#ffd79a)}
+  .f-dp{background:linear-gradient(90deg,#a78bfa,#c4b5fd)}
+  .f-en{background:linear-gradient(90deg,#3ddc97,#8ef0c4)}
+  .f-mo{background:linear-gradient(90deg,#f472b6,#fbb6dc)}
+
+  .meta{margin-top:16px;padding-top:14px;border-top:1px dashed var(--line);
+    display:flex;gap:22px;font-size:12.5px;color:var(--dim)}
+  .meta b{color:var(--text);font-weight:500}
+
+  .row{display:flex;align-items:center;gap:10px;margin-bottom:11px}
+  .row label{font-size:13px;color:var(--dim);width:64px;flex:none}
+  input[type=number]{
+    flex:1;min-width:0;background:#0b0f15;border:1px solid var(--line);color:var(--text);
+    padding:9px 11px;border-radius:9px;font-size:13.5px;font-family:inherit;outline:none;
+  }
+  input[type=number]:focus{border-color:var(--accent)}
+  button{
+    font-family:inherit;font-size:13.5px;cursor:pointer;border-radius:9px;
+    border:1px solid var(--line);background:var(--panel2);color:var(--text);
+    padding:10px 14px;transition:.15s;white-space:nowrap;
+  }
+  button:hover:not(:disabled){border-color:var(--accent);transform:translateY(-1px)}
+  button:active:not(:disabled){transform:translateY(0)}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  button.primary{background:linear-gradient(180deg,#2b6fd6,#245bb0);border-color:#3a7fe0}
+  button.primary:hover:not(:disabled){border-color:#7db4ff}
+  .btn-main{width:100%;margin-bottom:11px;padding:12px}
+  .warn{color:var(--warn)}
+
+  .switch{display:flex;align-items:center;justify-content:space-between;
+    margin-top:16px;padding-top:14px;border-top:1px dashed var(--line);font-size:13px}
+  .toggle{width:46px;height:26px;border-radius:99px;background:#0b0f15;border:1px solid var(--line);
+    position:relative;cursor:pointer;transition:.2s;flex:none}
+  .toggle i{position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;
+    background:var(--dim);transition:.2s}
+  .toggle.on{background:rgba(61,220,151,.18);border-color:var(--good)}
+  .toggle.on i{left:23px;background:var(--good)}
+
+  #log{list-style:none;margin:0;padding:0;max-height:220px;overflow:auto;font-size:12.5px}
+  #log li{padding:7px 0;border-bottom:1px solid rgba(255,255,255,.045);color:var(--dim)}
+  #log li b{color:var(--text);font-weight:500}
+  #log li.err b{color:var(--bad)}
+
+  .toolbar{display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+  .chip{border:1px solid var(--line);background:var(--panel2);border-radius:999px;
+    padding:6px 14px;font-size:12.5px;cursor:pointer;color:var(--dim);transition:.15s;user-select:none}
+  .chip:hover{color:var(--text)}
+  .chip.on{background:rgba(78,161,255,.15);border-color:var(--accent);color:var(--text)}
+  #q{flex:1;min-width:170px;background:#0b0f15;border:1px solid var(--line);color:var(--text);
+    padding:9px 12px;border-radius:9px;font-family:inherit;font-size:13px;outline:none}
+  #q:focus{border-color:var(--accent)}
+  .skilllist{max-height:340px;overflow:auto;display:grid;gap:6px}
+  .srow{display:flex;align-items:center;gap:12px;padding:9px 12px;
+    border:1px solid var(--line);border-radius:10px;background:#121821}
+  .srow .sn{flex:1;font-size:13.5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .srow .sm{font-size:11.5px;color:var(--dim);font-variant-numeric:tabular-nums;flex:none}
+  .srow button{padding:6px 11px;font-size:12.5px;flex:none}
+  .empty{color:var(--dim);font-size:13px;padding:18px 2px}
+
+  .tabs{display:flex;gap:8px;margin-bottom:16px}
+  .tab{padding:8px 18px;border-radius:9px;border:1px solid var(--line);background:var(--panel);
+    color:var(--dim);font-size:13.5px;cursor:pointer;user-select:none;transition:.15s}
+  .tab:hover{color:var(--text)}
+  .tab.on{background:rgba(78,161,255,.15);border-color:var(--accent);color:var(--text)}
+
+  .catlist{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--panel);
+    max-height:560px;overflow-y:auto}
+  .catrow{display:flex;align-items:center;gap:12px;padding:9px 14px;
+    border-bottom:1px solid rgba(255,255,255,.045)}
+  .catrow:last-child{border-bottom:0}
+  .catrow .nm{flex:1;font-size:13.5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .catrow .tp{font-size:11.5px;color:var(--dim);background:#0b0f15;border:1px solid var(--line);
+    padding:2px 8px;border-radius:6px;flex:none}
+  .catrow .id{font-size:11.5px;color:var(--dim);width:74px;text-align:right;flex:none;
+    font-variant-numeric:tabular-nums}
+  .catrow button{padding:5px 11px;font-size:12px;flex:none}
+  .catmore{padding:13px;text-align:center;color:var(--dim);font-size:12.5px;cursor:pointer}
+  .catmore:hover{color:var(--accent)}
+
+  .sgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+  @media(max-width:620px){.sgrid{grid-template-columns:repeat(2,1fr)}}
+  .sstat{background:#121821;border:1px solid var(--line);border-radius:9px;padding:8px 11px;
+    font-size:12px;color:var(--dim);display:flex;justify-content:space-between;gap:8px}
+  .sstat b{color:var(--text);font-weight:500;font-variant-numeric:tabular-nums}
+
+  .matbox{margin:14px 0 4px;padding:12px 13px;border:1px solid rgba(255,180,84,.25);
+    background:rgba(255,180,84,.06);border-radius:11px}
+  .mathead{display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--warn);margin-bottom:9px}
+  .mathead button{margin-left:auto;padding:5px 11px;font-size:12px}
+  .mats{display:flex;gap:7px;flex-wrap:wrap}
+  .mpill{font-size:12px;padding:4px 10px;border-radius:999px;cursor:pointer;
+    background:#0b0f15;border:1px solid var(--line);color:var(--text);transition:.15s}
+  .mpill:hover{border-color:var(--warn);color:var(--warn)}
+
+  .prow{display:flex;align-items:center;gap:9px;padding:9px 12px;margin-bottom:6px;
+    border:1px solid var(--line);border-radius:10px;background:#121821;flex-wrap:wrap}
+  .prow .pn{font-size:13.5px;flex:1;min-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .prow .sm{font-size:11.5px;color:var(--dim);flex:none;font-variant-numeric:tabular-nums}
+  .pin{width:78px;flex:none;background:#0b0f15;border:1px solid var(--line);color:var(--text);
+    padding:6px 9px;border-radius:8px;font-family:inherit;font-size:12.5px;outline:none}
+  .pin:focus{border-color:var(--accent)}
+  .prow button{padding:6px 10px;font-size:12.5px;flex:none}
+  .hint{margin-top:18px;font-size:12.5px;color:var(--dim);line-height:1.75;
+    background:rgba(255,180,84,.06);border:1px solid rgba(255,180,84,.22);
+    border-radius:12px;padding:14px 16px}
+  .hint code{color:var(--warn);background:rgba(0,0,0,.35);padding:2px 6px;border-radius:5px}
+  a{color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>八荒工具箱 · 控制台</h1>
+      <div class="sub">鬼谷八荒 · 通过本机服务与游戏通信</div>
+    </div>
+    <div class="pill"><span class="dot" id="dot"></span><span id="conn">未连接</span></div>
+  </header>
+
+  <div class="tabs">
+    <div class="tab on" id="tab-console">控制台</div>
+    <div class="tab" id="tab-catalog">图鉴（离线可用）</div>
+  </div>
+
+  <div id="pane-console">
+  <div class="grid">
+    <section class="card">
+      <h2>角色状态</h2>
+      <div class="who">
+        <span class="name" id="name">—</span>
+        <span class="grade" id="grade">未进入存档</span>
+      </div>
+
+      <div class="bar"><div class="bar-top"><span>气血</span><b id="t-hp">—</b></div>
+        <div class="track"><div class="fill f-hp" id="b-hp"></div></div></div>
+      <div class="bar"><div class="bar-top"><span>灵力</span><b id="t-mp">—</b></div>
+        <div class="track"><div class="fill f-mp" id="b-mp"></div></div></div>
+      <div class="bar"><div class="bar-top"><span>体力</span><b id="t-sp">—</b></div>
+        <div class="track"><div class="fill f-sp" id="b-sp"></div></div></div>
+      <div class="bar"><div class="bar-top"><span>护体</span><b id="t-dp">—</b></div>
+        <div class="track"><div class="fill f-dp" id="b-dp"></div></div></div>
+      <div class="bar"><div class="bar-top"><span>精力</span><b id="t-en">—</b></div>
+        <div class="track"><div class="fill f-en" id="b-en"></div></div></div>
+      <div class="bar"><div class="bar-top"><span>心情</span><b id="t-mo">—</b></div>
+        <div class="track"><div class="fill f-mo" id="b-mo"></div></div></div>
+
+      <div class="meta">
+        <span>年龄 <b id="age">—</b></span>
+        <span>寿元 <b id="life">—</b></span>
+        <span>热键 <b id="hk">—</b></span>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>操作</h2>
+
+      <button class="primary btn-main" data-act="heal">回满全部状态</button>
+
+      <div class="row">
+        <label>灵石</label>
+        <input type="number" id="v-money" value="100000" min="0" step="1000">
+        <button data-act="money" data-val="v-money">增加</button>
+      </div>
+      <div class="row">
+        <label>修为</label>
+        <input type="number" id="v-exp" value="5000" min="0" step="1000">
+        <button data-act="exp" data-val="v-exp">增加</button>
+      </div>
+      <div class="row">
+        <label>资质</label>
+        <input type="number" id="v-basis" value="10" min="0" step="1">
+        <button data-act="basis" data-val="v-basis">全属性增加</button>
+      </div>
+      <div class="row">
+        <label>寿元</label>
+        <input type="number" id="v-life" value="10000" min="0" step="1000">
+        <button data-act="lifespan" data-val="v-life">增加</button>
+      </div>
+
+      <button class="btn-main warn" data-act="breakthrough" style="margin-top:6px">突破当前瓶颈（走游戏判定）</button>
+
+      <div class="matbox" id="matbox" style="display:none">
+        <div class="mathead">
+          下次突破材料 <span id="matcount"></span>
+          <button id="matall">全部补齐</button>
+        </div>
+        <div class="mats" id="mats"></div>
+      </div>
+
+      <div class="switch">
+        <span>自动补满气血/灵力/精力/心情</span>
+        <div class="toggle" id="auto"><i></i></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- 武技面板暂时隐藏：武技由 ItemSkill 模板(类型/境界/层) + 前缀随机生成，
+       游戏没有固定武技名表，按 ID 列举会得到无意义编号。待确认生成方式后再启用。 -->
+  <section class="card" id="skillcard" style="margin-top:16px;display:none">
+    <h2>武技 / 功法　<span id="skcount" style="color:var(--dim);font-weight:400;letter-spacing:0"></span></h2>
+    <div class="toolbar">
+      <div class="chip on" data-t="0">全部</div>
+      <div class="chip" data-t="1">武技</div>
+      <div class="chip" data-t="2">灵技</div>
+      <div class="chip" data-t="3">身法</div>
+      <div class="chip" data-t="4">心法</div>
+      <div class="chip" data-t="5">绝技</div>
+      <input id="q" placeholder="搜索名称或 ID…">
+    </div>
+    <div class="skilllist" id="skills"><div class="empty">等待游戏连接…</div></div>
+  </section>
+
+  <section class="card" style="margin-top:16px">
+    <h2>宗门　<span id="scname" style="color:var(--accent);font-weight:400;letter-spacing:0"></span></h2>
+    <div id="schoolbox"><div class="empty">等待游戏连接…</div></div>
+  </section>
+
+  <section class="card" style="margin-top:16px">
+    <h2>伴侣 / 道侣　<span id="pcount" style="color:var(--dim);font-weight:400;letter-spacing:0"></span></h2>
+    <div id="partners"><div class="empty">等待游戏连接…</div></div>
+
+    <div style="margin-top:16px;padding-top:14px;border-top:1px dashed var(--line)">
+      <div class="toolbar">
+        <input id="pq" placeholder="搜索 NPC 名字 / ID，强行结为道侣…">
+      </div>
+      <div class="skilllist" id="presults" style="max-height:260px">
+        <div class="empty">等待游戏连接…</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" style="margin-top:16px">
+    <h2>材料 / 道具　<span id="itcount" style="color:var(--dim);font-weight:400;letter-spacing:0"></span></h2>
+    <div class="toolbar" id="itgroups"><div class="chip on" data-g="">全部</div></div>
+    <div class="toolbar">
+      <input id="quick" placeholder="直接输入武器 / 道具名字回车添加，可带数量（如：皇极天剑 3）">
+    </div>
+    <div class="toolbar">
+      <input id="iq" placeholder="搜索名称或 ID…">
+      <input id="icount" type="number" value="1" min="1" max="9999" title="每次添加的数量"
+             style="width:96px;flex:none;background:#0b0f15;border:1px solid var(--line);color:var(--text);padding:9px 11px;border-radius:9px;font-family:inherit;font-size:13px;outline:none">
+    </div>
+    <div class="skilllist" id="items"><div class="empty">等待游戏连接…</div></div>
+  </section>
+
+  <section class="card" style="margin-top:16px">
+    <h2>操作记录</h2>
+    <ul id="log"><li>等待连接游戏…</li></ul>
+  </section>
+
+  <div class="hint" id="hint">
+    游戏内按 <code>F8</code> 可直接用默认浏览器呼出本页面；<code>Ins</code> 是热键总开关。
+    连不上时：先启动游戏，并确认游戏目录 <code>Mods\</code> 里有 <code>GGBH_Toolbox.dll</code>。
+    也可以直接在浏览器打开 <a href="http://127.0.0.1:47653/" target="_blank">http://127.0.0.1:47653/</a> 使用同一套界面。
+  </div>
+  </div><!-- /pane-console -->
+
+  <div id="pane-catalog" style="display:none">
+    <section class="card">
+      <h2>图鉴 · 道具全名索引　<span id="catcount" style="color:var(--dim);font-weight:400;letter-spacing:0"></span></h2>
+      <div class="toolbar" id="catgroups"></div>
+      <div class="toolbar">
+        <input id="catq" placeholder="搜索名字或 ID（离线数据，不开游戏也能查）">
+      </div>
+      <div class="catlist" id="catlist"></div>
+    </section>
+  </div>
+</div>
+
+<script>window.CATALOG=[{"id":6331035,"n":"{#areaName10}传送符","t":"道具","l":"5"},{"id":6331005,"n":"{#areaName10}寻灵符","t":"道具","l":"4"},{"id":6331015,"n":"{#areaName10}引妖符","t":"道具","l":"4"},{"id":6331025,"n":"{#areaName10}避妖符","t":"道具","l":"4"},{"id":6331045,"n":"{#areaName10}隐息符","t":"道具","l":"4"},{"id":6331031,"n":"{#areaName2}传送符","t":"道具","l":"5"},{"id":6331001,"n":"{#areaName2}寻灵符","t":"道具","l":"4"},{"id":6331041,"n":"{#areaName2}隐息符","t":"道具","l":"4"},{"id":6331011,"n":"{#areaName3}引妖符","t":"道具","l":"4"},{"id":6331021,"n":"{#areaName3}避妖符","t":"道具","l":"4"},{"id":6331032,"n":"{#areaName4}传送符","t":"道具","l":"5"},{"id":6331002,"n":"{#areaName4}寻灵符","t":"道具","l":"4"},{"id":6331042,"n":"{#areaName4}隐息符","t":"道具","l":"4"},{"id":6331012,"n":"{#areaName5}引妖符","t":"道具","l":"4"},{"id":6331022,"n":"{#areaName5}避妖符","t":"道具","l":"4"},{"id":6331033,"n":"{#areaName6}传送符","t":"道具","l":"5"},{"id":6331003,"n":"{#areaName6}寻灵符","t":"道具","l":"4"},{"id":6331043,"n":"{#areaName6}隐息符","t":"道具","l":"4"},{"id":6331013,"n":"{#areaName7}引妖符","t":"道具","l":"4"},{"id":6331023,"n":"{#areaName7}避妖符","t":"道具","l":"4"},{"id":6331034,"n":"{#areaName8}传送符","t":"道具","l":"5"},{"id":6331004,"n":"{#areaName8}寻灵符","t":"道具","l":"4"},{"id":6331044,"n":"{#areaName8}隐息符","t":"道具","l":"4"},{"id":6331014,"n":"{#areaName9}引妖符","t":"道具","l":"4"},{"id":6331024,"n":"{#areaName9}避妖符","t":"道具","l":"4"},{"id":6241016,"n":"{0}的储物戒","t":"道具","l":"6"},{"id":6311016,"n":"{0}的宗门秘法","t":"道具","l":"6"},{"id":6281026,"n":"{0}的白猪","t":"道具","l":"6"},{"id":6281036,"n":"{0}的花猪","t":"道具","l":"6"},{"id":6241026,"n":"{0}的遗物","t":"道具","l":"6"},{"id":6281016,"n":"{0}的鸡","t":"道具","l":"6"},{"id":6281046,"n":"{0}的黑猪","t":"道具","l":"6"},{"id":8103403,"n":"“一本”秘籍","t":"书籍","l":"3"},{"id":7000401,"n":"《八荒钓鱼全记》","t":"道具","l":"6"},{"id":7000170,"n":"《冥元纪览》","t":"道具","l":"5"},{"id":7000305,"n":"《剑修往事》卷一","t":"道具","l":"6"},{"id":7000307,"n":"《剑修往事》卷三","t":"道具","l":"6"},{"id":7000306,"n":"《剑修往事》卷二","t":"道具","l":"6"},{"id":7000308,"n":"《剑修往事》卷四","t":"道具","l":"6"},{"id":7000062,"n":"《君莫哀》","t":"道具","l":"3"},{"id":7000061,"n":"《君莫知》","t":"道具","l":"3"},{"id":7000403,"n":"《灵气与冥气初探》","t":"道具","l":"6"},{"id":6391031,"n":"《百晓佚闻·灵虬降世》卷一","t":"道具","l":"6"},{"id":6391033,"n":"《百晓佚闻·灵虬降世》卷三","t":"道具","l":"6"},{"id":6391032,"n":"《百晓佚闻·灵虬降世》卷二","t":"道具","l":"6"},{"id":6391034,"n":"《百晓佚闻·灵虬降世》卷四","t":"道具","l":"6"},{"id":7000104,"n":"《远致行旅图》","t":"道具","l":"3"},{"id":7000105,"n":"《远致行旅图》残卷","t":"道具","l":"3"},{"id":1011506,"n":"一品万河丹","t":"丹符","l":"6"},{"id":1011546,"n":"一品三花丹","t":"丹符","l":"6"},{"id":1011746,"n":"一品三花护心丹","t":"丹符","l":"6"},{"id":1011326,"n":"一品九天禳寿丹","t":"丹符","l":"6"},{"id":1011096,"n":"一品九转圣阳丹","t":"丹符","l":"6"},{"id":1011536,"n":"一品云中丹","t":"丹符","l":"6"},{"id":1011366,"n":"一品人参养荣丸","t":"丹符","l":"6"},{"id":3000516,"n":"一品仁善丹","t":"丹符","l":"6"},{"id":3000526,"n":"一品仁善丹","t":"丹符","l":"6"},{"id":3000536,"n":"一品仁善丹","t":"丹符","l":"6"},{"id":3000546,"n":"一品仁善丹","t":"丹符","l":"6"},{"id":3000556,"n":"一品仁善丹","t":"丹符","l":"6"},{"id":2821004,"n":"一品仙鸡","t":"道具","l":"6"},{"id":3000616,"n":"一品元阳丹","t":"丹符","l":"6"},{"id":3000626,"n":"一品元阳丹","t":"丹符","l":"6"},{"id":3000636,"n":"一品元阳丹","t":"丹符","l":"6"},{"id":3000646,"n":"一品元阳丹","t":"丹符","l":"6"},{"id":3000656,"n":"一品元阳丹","t":"丹符","l":"6"},{"id":1011566,"n":"一品六窍丹","t":"丹符","l":"6"},{"id":1011376,"n":"一品养颜丹","t":"丹符","l":"6"},{"id":3010916,"n":"一品冥元夺命丹","t":"丹符","l":"6"},{"id":3010926,"n":"一品冥元夺命丹","t":"丹符","l":"6"},{"id":3010936,"n":"一品冥元夺命丹","t":"丹符","l":"6"},{"id":3010946,"n":"一品冥元夺命丹","t":"丹符","l":"6"},{"id":3010956,"n":"一品冥元夺命丹","t":"丹符","l":"6"},{"id":1011666,"n":"一品冰心丹","t":"丹符","l":"6"},{"id":3010516,"n":"一品冰魄丹","t":"丹符","l":"6"},{"id":3010526,"n":"一品冰魄丹","t":"丹符","l":"6"},{"id":3010536,"n":"一品冰魄丹","t":"丹符","l":"6"},{"id":3010546,"n":"一品冰魄丹","t":"丹符","l":"6"},{"id":3010556,"n":"一品冰魄丹","t":"丹符","l":"6"},{"id":1051136,"n":"一品刀灵果","t":"丹符","l":"6"},{"id":1051156,"n":"一品剑灵果","t":"丹符","l":"6"},{"id":1011476,"n":"一品化晶丹","t":"丹符","l":"6"},{"id":1011556,"n":"一品化灵丹","t":"丹符","l":"6"},{"id":1011056,"n":"一品化瘀丹","t":"丹符","l":"6"},{"id":1011596,"n":"一品化神丹","t":"丹符","l":"6"},{"id":1011346,"n":"一品十全大补丸","t":"丹符","l":"6"},{"id":1011356,"n":"一品十精丸","t":"丹符","l":"6"},{"id":3010116,"n":"一品千毒香","t":"丹符","l":"6"},{"id":3010126,"n":"一品千毒香","t":"丹符","l":"6"},{"id":3010136,"n":"一品千毒香","t":"丹符","l":"6"},{"id":3010146,"n":"一品千毒香","t":"丹符","l":"6"},{"id":3010156,"n":"一品千毒香","t":"丹符","l":"6"},{"id":1011186,"n":"一品嗜血丹","t":"丹符","l":"6"},{"id":1011726,"n":"一品固魂丹","t":"丹符","l":"6"},{"id":1051116,"n":"一品土灵果","t":"丹符","l":"6"},{"id":1011316,"n":"一品地仙丹","t":"丹符","l":"6"},{"id":1011496,"n":"一品地坤丹","t":"丹符","l":"6"},{"id":1011116,"n":"一品培元丹","t":"丹符","l":"6"},{"id":1011216,"n":"一品塑骨丹","t":"丹符","l":"6"},{"id":1011286,"n":"一品壮元丹","t":"丹符","l":"6"},{"id":1011386,"n":"一品复容丹","t":"丹符","l":"6"},{"id":1011136,"n":"一品复灵丹","t":"丹符","l":"6"},{"id":1011076,"n":"一品复生丹","t":"丹符","l":"6"},{"id":1011716,"n":"一品大还丹","t":"丹符","l":"6"},{"id":1011486,"n":"一品天乾丹","t":"丹符","l":"6"},{"id":1011616,"n":"一品天化丹","t":"丹符","l":"6"},{"id":3010216,"n":"一品天罡丸","t":"丹符","l":"6"},{"id":3010226,"n":"一品天罡丸","t":"丹符","l":"6"},{"id":3010236,"n":"一品天罡丸","t":"丹符","l":"6"},{"id":3010246,"n":"一品天罡丸","t":"丹符","l":"6"},{"id":3010256,"n":"一品天罡丸","t":"丹符","l":"6"},{"id":1011756,"n":"一品太玄复明丹","t":"丹符","l":"6"},{"id":1011236,"n":"一品子午丹","t":"丹符","l":"6"},{"id":3010616,"n":"一品幻心魔香","t":"丹符","l":"6"},{"id":3010626,"n":"一品幻心魔香","t":"丹符","l":"6"},{"id":3010636,"n":"一品幻心魔香","t":"丹符","l":"6"},{"id":3010646,"n":"一品幻心魔香","t":"丹符","l":"6"},{"id":3010656,"n":"一品幻心魔香","t":"丹符","l":"6"},{"id":1011156,"n":"一品幽冥饮魄丹","t":"丹符","l":"6"},{"id":1011146,"n":"一品广陵丹","t":"丹符","l":"6"},{"id":1011276,"n":"一品延寿丹","t":"丹符","l":"6"},{"id":1011406,"n":"一品开阳丹","t":"丹符","l":"6"},{"id":1011606,"n":"一品悟道丹","t":"丹符","l":"6"},{"id":3000216,"n":"一品情花散","t":"丹符","l":"6"},{"id":3000226,"n":"一品情花散","t":"丹符","l":"6"},{"id":3000236,"n":"一品情花散","t":"丹符","l":"6"},{"id":3000246,"n":"一品情花散","t":"丹符","l":"6"},{"id":3000256,"n":"一品情花散","t":"丹符","l":"6"},{"id":1051166,"n":"一品拳灵果","t":"丹符","l":"6"},{"id":1051186,"n":"一品指灵果","t":"丹符","l":"6"},{"id":1051176,"n":"一品掌灵果","t":"丹符","l":"6"},{"id":1011696,"n":"一品无相丹","t":"丹符","l":"6"},{"id":1011686,"n":"一品星罗丹","t":"丹符","l":"6"},{"id":1051126,"n":"一品木灵果","t":"丹符","l":"6"},{"id":1051146,"n":"一品枪灵果","t":"丹符","l":"6"},{"id":1021016,"n":"一品毒雾丹","t":"丹符","l":"6"},{"id":1051086,"n":"一品水灵果","t":"丹符","l":"6"},{"id":1011066,"n":"一品活血丹","t":"丹符","l":"6"},{"id":1011256,"n":"一品浑天丹","t":"丹符","l":"6"},{"id":3000716,"n":"一品浩气丹","t":"丹符","l":"6"},{"id":3000726,"n":"一品浩气丹","t":"丹符","l":"6"},{"id":3000736,"n":"一品浩气丹","t":"丹符","l":"6"},{"id":3000746,"n":"一品浩气丹","t":"丹符","l":"6"},{"id":3000756,"n":"一品浩气丹","t":"丹符","l":"6"},{"id":3000116,"n":"一品淬肠百虫膏","t":"丹符","l":"6"},{"id":3000126,"n":"一品淬肠百虫膏","t":"丹符","l":"6"},{"id":3000136,"n":"一品淬肠百虫膏","t":"丹符","l":"6"},{"id":3000146,"n":"一品淬肠百虫膏","t":"丹符","l":"6"},{"id":3000156,"n":"一品淬肠百虫膏","t":"丹符","l":"6"},{"id":5031036,"n":"一品混合药材","t":"材料","l":"6"},{"id":1011736,"n":"一品清蕴丹","t":"丹符","l":"6"},{"id":1051076,"n":"一品火灵果","t":"丹符","l":"6"},{"id":6041016,"n":"一品灵酒","t":"道具","l":"6"},{"id":1011416,"n":"一品炼体丹","t":"丹符","l":"6"},{"id":1011436,"n":"一品炼神丹","t":"丹符","l":"6"},{"id":1011456,"n":"一品炼魂丹","t":"丹符","l":"6"},{"id":1011126,"n":"一品玄元丹","t":"丹符","l":"6"},{"id":1011526,"n":"一品玄微丹","t":"丹符","l":"6"},{"id":1011226,"n":"一品玉琼丹","t":"丹符","l":"6"},{"id":1011396,"n":"一品琉璃驻颜丹","t":"丹符","l":"6"},{"id":1011706,"n":"一品生骨丹","t":"丹符","l":"6"},{"id":1011636,"n":"一品登仙丹","t":"丹符","l":"6"},{"id":1011266,"n":"一品真武塑体丹","t":"丹符","l":"6"},{"id":1011576,"n":"一品破茧丹","t":"丹符","l":"6"},{"id":1031036,"n":"一品神行丹","t":"丹符","l":"6"},{"id":1031026,"n":"一品移星丹","t":"丹符","l":"6"},{"id":1011466,"n":"一品筑基丹","t":"丹符","l":"6"},{"id":1011586,"n":"一品结婴丹","t":"丹符","l":"6"},{"id":1011626,"n":"一品羽化丹","t":"丹符","l":"6"},{"id":1011106,"n":"一品聚气丹","t":"丹符","l":"6"},{"id":3010316,"n":"一品聚气丹","t":"丹符","l":"6"},{"id":3010326,"n":"一品聚气丹","t":"丹符","l":"6"},{"id":3010336,"n":"一品聚气丹","t":"丹符","l":"6"},{"id":3010346,"n":"一品聚气丹","t":"丹符","l":"6"},{"id":3010356,"n":"一品聚气丹","t":"丹符","l":"6"},{"id":1011516,"n":"一品聚灵丹","t":"丹符","l":"6"},{"id":1011306,"n":"一品茯苓丹","t":"丹符","l":"6"},{"id":1011166,"n":"一品蓄力丹","t":"丹符","l":"6"},{"id":1011446,"n":"一品蕴魂丹","t":"丹符","l":"6"},{"id":1011246,"n":"一品蜕骨丹","t":"丹符","l":"6"},{"id":1011426,"n":"一品融灵丹","t":"丹符","l":"6"},{"id":1011086,"n":"一品融血丹","t":"丹符","l":"6"},{"id":1011206,"n":"一品血煞破阳丹","t":"丹符","l":"6"},{"id":3010416,"n":"一品血阳丹","t":"丹符","l":"6"},{"id":3010426,"n":"一品血阳丹","t":"丹符","l":"6"},{"id":3010436,"n":"一品血阳丹","t":"丹符","l":"6"},{"id":3010446,"n":"一品血阳丹","t":"丹符","l":"6"},{"id":3010456,"n":"一品血阳丹","t":"丹符","l":"6"},{"id":1011016,"n":"一品补元丹","t":"丹符","l":"6"},{"id":1011296,"n":"一品补天丹","t":"丹符","l":"6"},{"id":1011046,"n":"一品补气丹","t":"丹符","l":"6"},{"id":1011176,"n":"一品赤阳丹","t":"丹符","l":"6"},{"id":3000916,"n":"一品逆脉丹","t":"丹符","l":"6"},{"id":3000926,"n":"一品逆脉丹","t":"丹符","l":"6"},{"id":3000936,"n":"一品逆脉丹","t":"丹符","l":"6"},{"id":3000946,"n":"一品逆脉丹","t":"丹符","l":"6"},{"id":3000956,"n":"一品逆脉丹","t":"丹符","l":"6"},{"id":6291016,"n":"一品道心果","t":"丹符","l":"6"},{"id":3000816,"n":"一品邪元丹","t":"丹符","l":"6"},{"id":3000826,"n":"一品邪元丹","t":"丹符","l":"6"},{"id":3000836,"n":"一品邪元丹","t":"丹符","l":"6"},{"id":3000846,"n":"一品邪元丹","t":"丹符","l":"6"},{"id":3000856,"n":"一品邪元丹","t":"丹符","l":"6"},{"id":3000316,"n":"一品雪上一枝梅","t":"丹符","l":"6"},{"id":3000326,"n":"一品雪上一枝梅","t":"丹符","l":"6"},{"id":3000336,"n":"一品雪上一枝梅","t":"丹符","l":"6"},{"id":3000346,"n":"一品雪上一枝梅","t":"丹符","l":"6"},{"id":3000356,"n":"一品雪上一枝梅","t":"丹符","l":"6"},{"id":1051096,"n":"一品雷灵果","t":"丹符","l":"6"},{"id":1011676,"n":"一品青龙丹","t":"丹符","l":"6"},{"id":1051106,"n":"一品风灵果","t":"丹符","l":"6"},{"id":1031016,"n":"一品飞云丹","t":"丹符","l":"6"},{"id":3010716,"n":"一品魔焰灼腚珠","t":"丹符","l":"6"},{"id":3010726,"n":"一品魔焰灼腚珠","t":"丹符","l":"6"},{"id":3010736,"n":"一品魔焰灼腚珠","t":"丹符","l":"6"},{"id":3010746,"n":"一品魔焰灼腚珠","t":"丹符","l":"6"},{"id":3010756,"n":"一品魔焰灼腚珠","t":"丹符","l":"6"},{"id":3000416,"n":"一品魔障丹","t":"丹符","l":"6"},{"id":3000426,"n":"一品魔障丹","t":"丹符","l":"6"},{"id":3000436,"n":"一品魔障丹","t":"丹符","l":"6"},{"id":3000446,"n":"一品魔障丹","t":"丹符","l":"6"},{"id":3000456,"n":"一品魔障丹","t":"丹符","l":"6"},{"id":3010816,"n":"一品鸩雨丹","t":"丹符","l":"6"},{"id":3010826,"n":"一品鸩雨丹","t":"丹符","l":"6"},{"id":3010836,"n":"一品鸩雨丹","t":"丹符","l":"6"},{"id":3010846,"n":"一品鸩雨丹","t":"丹符","l":"6"},{"id":3010856,"n":"一品鸩雨丹","t":"丹符","l":"6"},{"id":1011646,"n":"一品鸿蒙丹","t":"丹符","l":"6"},{"id":1011336,"n":"一品黄精丸","t":"丹符","l":"6"},{"id":1011656,"n":"一品黄龙丹","t":"丹符","l":"6"},{"id":1011196,"n":"一品龙力丹","t":"丹符","l":"6"},{"id":6021011,"n":"一封家书","t":"道具","l":"1"},{"id":7000316,"n":"一桶鱼","t":"道具","l":"6"},{"id":6031011,"n":"一箱丹药","t":"道具","l":"1"},{"id":5301107,"n":"一缕残魂","t":"材料","l":"6"},{"id":7000408,"n":"一颗小仙菌","t":"道具","l":"6"},{"id":5111201,"n":"七彩幽草","t":"材料","l":"5"},{"id":3021216,"n":"七彩祥云","t":"装备","l":"6"},{"id":1011723,"n":"七极固魂丹","t":"丹符","l":"5"},{"id":6051683,"n":"七极固魂丹丹方","t":"道具","l":"6"},{"id":5021045,"n":"万古藤","t":"材料","l":"5"},{"id":5031496,"n":"万年灵泉乳","t":"材料","l":"5"},{"id":2021495,"n":"万年灵泉乳药谱","t":"道具","l":"4"},{"id":5031456,"n":"万年白茯神","t":"材料","l":"5"},{"id":2021455,"n":"万年白茯神药谱","t":"道具","l":"4"},{"id":6051461,"n":"万河丹丹方","t":"道具","l":"4"},{"id":1011504,"n":"三品万河丹","t":"丹符","l":"4"},{"id":1011544,"n":"三品三花丹","t":"丹符","l":"4"},{"id":1011744,"n":"三品三花护心丹","t":"丹符","l":"4"},{"id":1011324,"n":"三品九天禳寿丹","t":"丹符","l":"4"},{"id":1011094,"n":"三品九转圣阳丹","t":"丹符","l":"4"},{"id":1011534,"n":"三品云中丹","t":"丹符","l":"4"},{"id":1011364,"n":"三品人参养荣丸","t":"丹符","l":"4"},{"id":3000514,"n":"三品仁善丹","t":"丹符","l":"4"},{"id":3000524,"n":"三品仁善丹","t":"丹符","l":"4"},{"id":3000534,"n":"三品仁善丹","t":"丹符","l":"4"},{"id":3000544,"n":"三品仁善丹","t":"丹符","l":"4"},{"id":3000554,"n":"三品仁善丹","t":"丹符","l":"4"},{"id":2821002,"n":"三品仙鸡","t":"道具","l":"4"},{"id":3000614,"n":"三品元阳丹","t":"丹符","l":"4"},{"id":3000624,"n":"三品元阳丹","t":"丹符","l":"4"},{"id":3000634,"n":"三品元阳丹","t":"丹符","l":"4"},{"id":3000644,"n":"三品元阳丹","t":"丹符","l":"4"},{"id":3000654,"n":"三品元阳丹","t":"丹符","l":"4"},{"id":1011564,"n":"三品六窍丹","t":"丹符","l":"4"},{"id":1011374,"n":"三品养颜丹","t":"丹符","l":"4"},{"id":3010914,"n":"三品冥元夺命丹","t":"丹符","l":"4"},{"id":3010924,"n":"三品冥元夺命丹","t":"丹符","l":"4"},{"id":3010934,"n":"三品冥元夺命丹","t":"丹符","l":"4"},{"id":3010944,"n":"三品冥元夺命丹","t":"丹符","l":"4"},{"id":3010954,"n":"三品冥元夺命丹","t":"丹符","l":"4"},{"id":1011664,"n":"三品冰心丹","t":"丹符","l":"4"},{"id":3010514,"n":"三品冰魄丹","t":"丹符","l":"4"},{"id":3010524,"n":"三品冰魄丹","t":"丹符","l":"4"},{"id":3010534,"n":"三品冰魄丹","t":"丹符","l":"4"},{"id":3010544,"n":"三品冰魄丹","t":"丹符","l":"4"},{"id":3010554,"n":"三品冰魄丹","t":"丹符","l":"4"},{"id":1051134,"n":"三品刀灵果","t":"丹符","l":"4"},{"id":1051154,"n":"三品剑灵果","t":"丹符","l":"4"},{"id":1011474,"n":"三品化晶丹","t":"丹符","l":"4"},{"id":1011554,"n":"三品化灵丹","t":"丹符","l":"4"},{"id":1011054,"n":"三品化瘀丹","t":"丹符","l":"4"},{"id":1011594,"n":"三品化神丹","t":"丹符","l":"4"},{"id":1011344,"n":"三品十全大补丸","t":"丹符","l":"4"},{"id":1011354,"n":"三品十精丸","t":"丹符","l":"4"},{"id":3010114,"n":"三品千毒香","t":"丹符","l":"4"},{"id":3010124,"n":"三品千毒香","t":"丹符","l":"4"},{"id":3010134,"n":"三品千毒香","t":"丹符","l":"4"},{"id":3010144,"n":"三品千毒香","t":"丹符","l":"4"},{"id":3010154,"n":"三品千毒香","t":"丹符","l":"4"},{"id":1011184,"n":"三品嗜血丹","t":"丹符","l":"4"},{"id":1051114,"n":"三品土灵果","t":"丹符","l":"4"},{"id":1011314,"n":"三品地仙丹","t":"丹符","l":"4"},{"id":1011494,"n":"三品地坤丹","t":"丹符","l":"4"},{"id":1011114,"n":"三品培元丹","t":"丹符","l":"4"},{"id":1011214,"n":"三品塑骨丹","t":"丹符","l":"4"},{"id":1011284,"n":"三品壮元丹","t":"丹符","l":"4"},{"id":1011384,"n":"三品复容丹","t":"丹符","l":"4"},{"id":1011134,"n":"三品复灵丹","t":"丹符","l":"4"},{"id":1011074,"n":"三品复生丹","t":"丹符","l":"4"},{"id":1011714,"n":"三品大还丹","t":"丹符","l":"4"},{"id":1011484,"n":"三品天乾丹","t":"丹符","l":"4"},{"id":1011614,"n":"三品天化丹","t":"丹符","l":"4"},{"id":3010214,"n":"三品天罡丸","t":"丹符","l":"4"},{"id":3010224,"n":"三品天罡丸","t":"丹符","l":"4"},{"id":3010234,"n":"三品天罡丸","t":"丹符","l":"4"},{"id":3010244,"n":"三品天罡丸","t":"丹符","l":"4"},{"id":3010254,"n":"三品天罡丸","t":"丹符","l":"4"},{"id":1011754,"n":"三品太玄复明丹","t":"丹符","l":"4"},{"id":1011234,"n":"三品子午丹","t":"丹符","l":"4"},{"id":3010614,"n":"三品幻心魔香","t":"丹符","l":"4"},{"id":3010624,"n":"三品幻心魔香","t":"丹符","l":"4"},{"id":3010634,"n":"三品幻心魔香","t":"丹符","l":"4"},{"id":3010644,"n":"三品幻心魔香","t":"丹符","l":"4"},{"id":3010654,"n":"三品幻心魔香","t":"丹符","l":"4"},{"id":1011154,"n":"三品幽冥饮魄丹","t":"丹符","l":"4"},{"id":1011144,"n":"三品广陵丹","t":"丹符","l":"4"},{"id":1011274,"n":"三品延寿丹","t":"丹符","l":"4"},{"id":1011404,"n":"三品开阳丹","t":"丹符","l":"4"},{"id":1011604,"n":"三品悟道丹","t":"丹符","l":"4"},{"id":3000214,"n":"三品情花散","t":"丹符","l":"4"},{"id":3000224,"n":"三品情花散","t":"丹符","l":"4"},{"id":3000234,"n":"三品情花散","t":"丹符","l":"4"},{"id":3000244,"n":"三品情花散","t":"丹符","l":"4"},{"id":3000254,"n":"三品情花散","t":"丹符","l":"4"},{"id":1051164,"n":"三品拳灵果","t":"丹符","l":"4"},{"id":1051184,"n":"三品指灵果","t":"丹符","l":"4"},{"id":1051174,"n":"三品掌灵果","t":"丹符","l":"4"},{"id":1011694,"n":"三品无相丹","t":"丹符","l":"4"},{"id":1011684,"n":"三品星罗丹","t":"丹符","l":"4"},{"id":1051124,"n":"三品木灵果","t":"丹符","l":"4"},{"id":1051144,"n":"三品枪灵果","t":"丹符","l":"4"},{"id":1021014,"n":"三品毒雾丹","t":"丹符","l":"4"},{"id":1051084,"n":"三品水灵果","t":"丹符","l":"4"},{"id":1011064,"n":"三品活血丹","t":"丹符","l":"4"},{"id":1011254,"n":"三品浑天丹","t":"丹符","l":"4"},{"id":3000714,"n":"三品浩气丹","t":"丹符","l":"4"},{"id":3000724,"n":"三品浩气丹","t":"丹符","l":"4"},{"id":3000734,"n":"三品浩气丹","t":"丹符","l":"4"},{"id":3000744,"n":"三品浩气丹","t":"丹符","l":"4"},{"id":3000754,"n":"三品浩气丹","t":"丹符","l":"4"},{"id":3000114,"n":"三品淬肠百虫膏","t":"丹符","l":"4"},{"id":3000124,"n":"三品淬肠百虫膏","t":"丹符","l":"4"},{"id":3000134,"n":"三品淬肠百虫膏","t":"丹符","l":"4"},{"id":3000144,"n":"三品淬肠百虫膏","t":"丹符","l":"4"},{"id":3000154,"n":"三品淬肠百虫膏","t":"丹符","l":"4"},{"id":5031034,"n":"三品混合药材","t":"材料","l":"4"},{"id":1011734,"n":"三品清蕴丹","t":"丹符","l":"4"},{"id":1051074,"n":"三品火灵果","t":"丹符","l":"4"},{"id":6041014,"n":"三品灵酒","t":"道具","l":"4"},{"id":1011414,"n":"三品炼体丹","t":"丹符","l":"4"},{"id":1011434,"n":"三品炼神丹","t":"丹符","l":"4"},{"id":1011454,"n":"三品炼魂丹","t":"丹符","l":"4"},{"id":1011124,"n":"三品玄元丹","t":"丹符","l":"4"},{"id":1011524,"n":"三品玄微丹","t":"丹符","l":"4"},{"id":1011224,"n":"三品玉琼丹","t":"丹符","l":"4"},{"id":1011394,"n":"三品琉璃驻颜丹","t":"丹符","l":"4"},{"id":1011704,"n":"三品生骨丹","t":"丹符","l":"4"},{"id":1011634,"n":"三品登仙丹","t":"丹符","l":"4"},{"id":1011264,"n":"三品真武塑体丹","t":"丹符","l":"4"},{"id":1011574,"n":"三品破茧丹","t":"丹符","l":"4"},{"id":1031034,"n":"三品神行丹","t":"丹符","l":"4"},{"id":1031024,"n":"三品移星丹","t":"丹符","l":"4"},{"id":1011464,"n":"三品筑基丹","t":"丹符","l":"4"},{"id":1011584,"n":"三品结婴丹","t":"丹符","l":"4"},{"id":1011624,"n":"三品羽化丹","t":"丹符","l":"4"},{"id":1011104,"n":"三品聚气丹","t":"丹符","l":"4"},{"id":3010314,"n":"三品聚气丹","t":"丹符","l":"4"},{"id":3010324,"n":"三品聚气丹","t":"丹符","l":"4"},{"id":3010334,"n":"三品聚气丹","t":"丹符","l":"4"},{"id":3010344,"n":"三品聚气丹","t":"丹符","l":"4"},{"id":3010354,"n":"三品聚气丹","t":"丹符","l":"4"},{"id":1011514,"n":"三品聚灵丹","t":"丹符","l":"4"},{"id":1011304,"n":"三品茯苓丹","t":"丹符","l":"4"},{"id":1011164,"n":"三品蓄力丹","t":"丹符","l":"4"},{"id":1011444,"n":"三品蕴魂丹","t":"丹符","l":"4"},{"id":1011244,"n":"三品蜕骨丹","t":"丹符","l":"4"},{"id":1011424,"n":"三品融灵丹","t":"丹符","l":"4"},{"id":1011084,"n":"三品融血丹","t":"丹符","l":"4"},{"id":1011204,"n":"三品血煞破阳丹","t":"丹符","l":"4"},{"id":3010414,"n":"三品血阳丹","t":"丹符","l":"4"},{"id":3010424,"n":"三品血阳丹","t":"丹符","l":"4"},{"id":3010434,"n":"三品血阳丹","t":"丹符","l":"4"},{"id":3010444,"n":"三品血阳丹","t":"丹符","l":"4"},{"id":3010454,"n":"三品血阳丹","t":"丹符","l":"4"},{"id":1011014,"n":"三品补元丹","t":"丹符","l":"4"},{"id":1011294,"n":"三品补天丹","t":"丹符","l":"4"},{"id":1011044,"n":"三品补气丹","t":"丹符","l":"4"},{"id":1011174,"n":"三品赤阳丹","t":"丹符","l":"4"},{"id":3000914,"n":"三品逆脉丹","t":"丹符","l":"4"},{"id":3000924,"n":"三品逆脉丹","t":"丹符","l":"4"},{"id":3000934,"n":"三品逆脉丹","t":"丹符","l":"4"},{"id":3000944,"n":"三品逆脉丹","t":"丹符","l":"4"},{"id":3000954,"n":"三品逆脉丹","t":"丹符","l":"4"},{"id":6291014,"n":"三品道心果","t":"丹符","l":"4"},{"id":3000814,"n":"三品邪元丹","t":"丹符","l":"4"},{"id":3000824,"n":"三品邪元丹","t":"丹符","l":"4"},{"id":3000834,"n":"三品邪元丹","t":"丹符","l":"4"},{"id":3000844,"n":"三品邪元丹","t":"丹符","l":"4"},{"id":3000854,"n":"三品邪元丹","t":"丹符","l":"4"},{"id":3000314,"n":"三品雪上一枝梅","t":"丹符","l":"4"},{"id":3000324,"n":"三品雪上一枝梅","t":"丹符","l":"4"},{"id":3000334,"n":"三品雪上一枝梅","t":"丹符","l":"4"},{"id":3000344,"n":"三品雪上一枝梅","t":"丹符","l":"4"},{"id":3000354,"n":"三品雪上一枝梅","t":"丹符","l":"4"},{"id":1051094,"n":"三品雷灵果","t":"丹符","l":"4"},{"id":1011674,"n":"三品青龙丹","t":"丹符","l":"4"},{"id":1051104,"n":"三品风灵果","t":"丹符","l":"4"},{"id":1031014,"n":"三品飞云丹","t":"丹符","l":"4"},{"id":3010714,"n":"三品魔焰灼腚珠","t":"丹符","l":"4"},{"id":3010724,"n":"三品魔焰灼腚珠","t":"丹符","l":"4"},{"id":3010734,"n":"三品魔焰灼腚珠","t":"丹符","l":"4"},{"id":3010744,"n":"三品魔焰灼腚珠","t":"丹符","l":"4"},{"id":3010754,"n":"三品魔焰灼腚珠","t":"丹符","l":"4"},{"id":3000414,"n":"三品魔障丹","t":"丹符","l":"4"},{"id":3000424,"n":"三品魔障丹","t":"丹符","l":"4"},{"id":3000434,"n":"三品魔障丹","t":"丹符","l":"4"},{"id":3000444,"n":"三品魔障丹","t":"丹符","l":"4"},{"id":3000454,"n":"三品魔障丹","t":"丹符","l":"4"},{"id":3010814,"n":"三品鸩雨丹","t":"丹符","l":"4"},{"id":3010824,"n":"三品鸩雨丹","t":"丹符","l":"4"},{"id":3010834,"n":"三品鸩雨丹","t":"丹符","l":"4"},{"id":3010844,"n":"三品鸩雨丹","t":"丹符","l":"4"},{"id":3010854,"n":"三品鸩雨丹","t":"丹符","l":"4"},{"id":1011644,"n":"三品鸿蒙丹","t":"丹符","l":"4"},{"id":1011334,"n":"三品黄精丸","t":"丹符","l":"4"},{"id":1011654,"n":"三品黄龙丹","t":"丹符","l":"4"},{"id":1011194,"n":"三品龙力丹","t":"丹符","l":"4"},{"id":6051501,"n":"三花丹丹方","t":"道具","l":"3"},{"id":6051701,"n":"三花护心丹丹方","t":"道具","l":"4"},{"id":1011721,"n":"三阳生骨丹","t":"丹符","l":"5"},{"id":6051681,"n":"三阳生骨丹丹方","t":"道具","l":"6"},{"id":6084010,"n":"上古遗迹传送符","t":"丹符","l":"2"},{"id":6084011,"n":"上古遗迹传送符","t":"丹符","l":"2"},{"id":6084012,"n":"上古遗迹传送符","t":"丹符","l":"3"},{"id":6084013,"n":"上古遗迹传送符","t":"丹符","l":"3"},{"id":6084014,"n":"上古遗迹传送符","t":"丹符","l":"4"},{"id":6084015,"n":"上古遗迹传送符","t":"丹符","l":"4"},{"id":6084016,"n":"上古遗迹传送符","t":"丹符","l":"5"},{"id":6084017,"n":"上古遗迹传送符","t":"丹符","l":"5"},{"id":6084018,"n":"上古遗迹传送符","t":"丹符","l":"6"},{"id":6084019,"n":"上古遗迹传送符","t":"丹符","l":"6"},{"id":5021455,"n":"上品圣灵之息","t":"材料","l":"3"},{"id":3011121,"n":"上品坚岩戒","t":"装备","l":"5"},{"id":3011131,"n":"上品定岳戒","t":"装备","l":"5"},{"id":3011201,"n":"上品尘星戒","t":"装备","l":"5"},{"id":5331301,"n":"上品尘檀水","t":"材料","l":"5"},{"id":3011181,"n":"上品星阳戒","t":"装备","l":"5"},{"id":6440054,"n":"上品沉木宝箱","t":"道具","l":"4"},{"id":5131103,"n":"上品淬凝胶","t":"材料","l":"4"},{"id":6171404,"n":"上品淬凝胶鉴识","t":"道具","l":"4"},{"id":5021714,"n":"上品混沌之息","t":"材料","l":"5"},{"id":3011151,"n":"上品灵鹊戒","t":"装备","l":"5"},{"id":3011171,"n":"上品焰凝戒","t":"装备","l":"5"},{"id":6440056,"n":"上品玄晶宝箱","t":"道具","l":"6"},{"id":3011191,"n":"上品玉魄戒","t":"装备","l":"5"},{"id":3011111,"n":"上品石沉戒","t":"装备","l":"4"},{"id":5011015,"n":"上品矿石","t":"材料","l":"5"},{"id":6440055,"n":"上品精金宝箱","t":"道具","l":"5"},{"id":5021674,"n":"上品精风竹","t":"材料","l":"5"},{"id":5021445,"n":"上品精魄之息","t":"材料","l":"3"},{"id":5021684,"n":"上品紫电毛皮","t":"材料","l":"5"},{"id":5021704,"n":"上品艳丽的宝石","t":"材料","l":"5"},{"id":5031015,"n":"上品药材","t":"材料","l":"1"},{"id":5021694,"n":"上品金灵粉","t":"材料","l":"5"},{"id":5181301,"n":"上品锻尘魄","t":"材料","l":"4"},{"id":3011141,"n":"上品镇岳戒","t":"装备","l":"5"},{"id":5021425,"n":"上品魂晶","t":"材料","l":"3"},{"id":5021435,"n":"上品魂玉","t":"材料","l":"3"},{"id":5021415,"n":"上品魂石","t":"材料","l":"3"},{"id":3011161,"n":"上品魄温戒","t":"装备","l":"5"},{"id":7000042,"n":"上好米酒","t":"道具","l":"5"},{"id":5021453,"n":"下品圣灵之息","t":"材料","l":"1"},{"id":5331101,"n":"下品尘檀水","t":"材料","l":"5"},{"id":5131101,"n":"下品淬凝胶","t":"材料","l":"2"},{"id":6171402,"n":"下品淬凝胶鉴识","t":"道具","l":"2"},{"id":5011013,"n":"下品矿石","t":"材料","l":"3"},{"id":5021443,"n":"下品精魄之息","t":"材料","l":"1"},{"id":5031013,"n":"下品药材","t":"材料","l":"1"},{"id":5181101,"n":"下品锻尘魄","t":"材料","l":"2"},{"id":5021423,"n":"下品魂晶","t":"材料","l":"1"},{"id":5021433,"n":"下品魂玉","t":"材料","l":"1"},{"id":5021413,"n":"下品魂石","t":"材料","l":"1"},{"id":7000045,"n":"不归河记事","t":"道具","l":"3"},{"id":7000309,"n":"不知名的剑碎","t":"道具","l":"6"},{"id":5021496,"n":"不老藤","t":"材料","l":"4"},{"id":8103101,"n":"丑道人的拜帖","t":"道具","l":"3"},{"id":5081195,"n":"东海明珠","t":"材料","l":"5"},{"id":5261102,"n":"东海礁石","t":"材料","l":"2"},{"id":6171102,"n":"东海礁石鉴识","t":"道具","l":"2"},{"id":5021454,"n":"中品圣灵之息","t":"材料","l":"2"},{"id":5331201,"n":"中品尘檀水","t":"材料","l":"5"},{"id":5131102,"n":"中品淬凝胶","t":"材料","l":"3"},{"id":6171403,"n":"中品淬凝胶鉴识","t":"道具","l":"3"},{"id":5011014,"n":"中品矿石","t":"材料","l":"4"},{"id":5021444,"n":"中品精魄之息","t":"材料","l":"2"},{"id":5031014,"n":"中品药材","t":"材料","l":"1"},{"id":5181201,"n":"中品锻尘魄","t":"材料","l":"3"},{"id":5021424,"n":"中品魂晶","t":"材料","l":"2"},{"id":5021434,"n":"中品魂玉","t":"材料","l":"2"},{"id":5021414,"n":"中品魂石","t":"材料","l":"2"},{"id":7000601,"n":"丹宗请柬","t":"道具","l":"5"},{"id":7000600,"n":"丹方辑录","t":"道具","l":"5"},{"id":5081585,"n":"丹珠草","t":"材料","l":"5"},{"id":5081555,"n":"乌风草","t":"材料","l":"5"},{"id":3021021,"n":"乘黄","t":"装备","l":"6"},{"id":5081385,"n":"九天断魂","t":"材料","l":"5"},{"id":1041056,"n":"九天灵芝","t":"丹符","l":"6"},{"id":1041057,"n":"九天灵芝","t":"丹符","l":"6"},{"id":1041058,"n":"九天灵芝","t":"丹符","l":"6"},{"id":1041059,"n":"九天灵芝","t":"丹符","l":"6"},{"id":1041060,"n":"九天灵芝","t":"丹符","l":"6"},{"id":1041061,"n":"九天灵芝","t":"丹符","l":"6"},{"id":1041062,"n":"九天灵芝","t":"丹符","l":"6"},{"id":1041063,"n":"九天灵芝","t":"丹符","l":"6"},{"id":1041064,"n":"九天灵芝","t":"丹符","l":"6"},{"id":1041065,"n":"九天灵芝","t":"丹符","l":"6"},{"id":1041066,"n":"九天灵芝","t":"丹符","l":"6"},{"id":1041067,"n":"九天灵芝","t":"丹符","l":"6"},{"id":1041068,"n":"九天灵芝","t":"丹符","l":"6"},{"id":1041069,"n":"九天灵芝","t":"丹符","l":"6"},{"id":1041070,"n":"九天灵芝","t":"丹符","l":"6"},{"id":6051281,"n":"九天禳寿丹丹方","t":"道具","l":"6"},{"id":5241103,"n":"九宫秘银","t":"材料","l":"3"},{"id":5081375,"n":"九幽冥泉水","t":"材料","l":"5"},{"id":5261104,"n":"九幽冥石","t":"材料","l":"4"},{"id":6171104,"n":"九幽冥石鉴识","t":"道具","l":"4"},{"id":5031536,"n":"九幽无义草","t":"材料","l":"6"},{"id":2021526,"n":"九幽无义草药谱","t":"道具","l":"5"},{"id":5081155,"n":"九彩铃兰","t":"材料","l":"6"},{"id":2011062,"n":"九星连珠（一）","t":"道具","l":"2"},{"id":2011064,"n":"九星连珠（三）","t":"道具","l":"4"},{"id":2011063,"n":"九星连珠（二）","t":"道具","l":"3"},{"id":2011065,"n":"九星连珠（四）","t":"道具","l":"5"},{"id":2011066,"n":"九星连珠（终）","t":"道具","l":"6"},{"id":5031162,"n":"九曲灵参","t":"材料","l":"5"},{"id":2021133,"n":"九曲灵参药谱","t":"道具","l":"4"},{"id":7000039,"n":"九言镇灵咒","t":"道具","l":"5"},{"id":6051051,"n":"九转圣阳丹丹方","t":"道具","l":"6"},{"id":1011724,"n":"九转还魂丹","t":"丹符","l":"5"},{"id":6051684,"n":"九转还魂丹丹方","t":"道具","l":"6"},{"id":3021186,"n":"九霄灵云","t":"装备","l":"6"},{"id":6161025,"n":"九霄环佩","t":"特殊","l":"6"},{"id":7031016,"n":"九霄环佩","t":"特殊","l":"6"},{"id":1011505,"n":"二品万河丹","t":"丹符","l":"5"},{"id":1011545,"n":"二品三花丹","t":"丹符","l":"5"},{"id":1011745,"n":"二品三花护心丹","t":"丹符","l":"5"},{"id":1011325,"n":"二品九天禳寿丹","t":"丹符","l":"5"},{"id":1011095,"n":"二品九转圣阳丹","t":"丹符","l":"5"},{"id":1011535,"n":"二品云中丹","t":"丹符","l":"5"},{"id":1011365,"n":"二品人参养荣丸","t":"丹符","l":"5"},{"id":3000515,"n":"二品仁善丹","t":"丹符","l":"5"},{"id":3000525,"n":"二品仁善丹","t":"丹符","l":"5"},{"id":3000535,"n":"二品仁善丹","t":"丹符","l":"5"},{"id":3000545,"n":"二品仁善丹","t":"丹符","l":"5"},{"id":3000555,"n":"二品仁善丹","t":"丹符","l":"5"},{"id":2821003,"n":"二品仙鸡","t":"道具","l":"5"},{"id":3000615,"n":"二品元阳丹","t":"丹符","l":"5"},{"id":3000625,"n":"二品元阳丹","t":"丹符","l":"5"},{"id":3000635,"n":"二品元阳丹","t":"丹符","l":"5"},{"id":3000645,"n":"二品元阳丹","t":"丹符","l":"5"},{"id":3000655,"n":"二品元阳丹","t":"丹符","l":"5"},{"id":1011565,"n":"二品六窍丹","t":"丹符","l":"5"},{"id":1011375,"n":"二品养颜丹","t":"丹符","l":"5"},{"id":3010915,"n":"二品冥元夺命丹","t":"丹符","l":"5"},{"id":3010925,"n":"二品冥元夺命丹","t":"丹符","l":"5"},{"id":3010935,"n":"二品冥元夺命丹","t":"丹符","l":"5"},{"id":3010945,"n":"二品冥元夺命丹","t":"丹符","l":"5"},{"id":3010955,"n":"二品冥元夺命丹","t":"丹符","l":"5"},{"id":1011665,"n":"二品冰心丹","t":"丹符","l":"5"},{"id":3010515,"n":"二品冰魄丹","t":"丹符","l":"5"},{"id":3010525,"n":"二品冰魄丹","t":"丹符","l":"5"},{"id":3010535,"n":"二品冰魄丹","t":"丹符","l":"5"},{"id":3010545,"n":"二品冰魄丹","t":"丹符","l":"5"},{"id":3010555,"n":"二品冰魄丹","t":"丹符","l":"5"},{"id":1051135,"n":"二品刀灵果","t":"丹符","l":"5"},{"id":1051155,"n":"二品剑灵果","t":"丹符","l":"5"},{"id":1011475,"n":"二品化晶丹","t":"丹符","l":"5"},{"id":1011555,"n":"二品化灵丹","t":"丹符","l":"5"},{"id":1011055,"n":"二品化瘀丹","t":"丹符","l":"5"},{"id":1011595,"n":"二品化神丹","t":"丹符","l":"5"},{"id":1011345,"n":"二品十全大补丸","t":"丹符","l":"5"},{"id":1011355,"n":"二品十精丸","t":"丹符","l":"5"},{"id":3010115,"n":"二品千毒香","t":"丹符","l":"5"},{"id":3010125,"n":"二品千毒香","t":"丹符","l":"5"},{"id":3010135,"n":"二品千毒香","t":"丹符","l":"5"},{"id":3010145,"n":"二品千毒香","t":"丹符","l":"5"},{"id":3010155,"n":"二品千毒香","t":"丹符","l":"5"},{"id":1011185,"n":"二品嗜血丹","t":"丹符","l":"5"},{"id":1011725,"n":"二品固魂丹","t":"丹符","l":"5"},{"id":1051115,"n":"二品土灵果","t":"丹符","l":"5"},{"id":1011315,"n":"二品地仙丹","t":"丹符","l":"5"},{"id":1011495,"n":"二品地坤丹","t":"丹符","l":"5"},{"id":1011115,"n":"二品培元丹","t":"丹符","l":"5"},{"id":1011215,"n":"二品塑骨丹","t":"丹符","l":"5"},{"id":1011285,"n":"二品壮元丹","t":"丹符","l":"5"},{"id":1011385,"n":"二品复容丹","t":"丹符","l":"5"},{"id":1011135,"n":"二品复灵丹","t":"丹符","l":"5"},{"id":1011075,"n":"二品复生丹","t":"丹符","l":"5"},{"id":1011715,"n":"二品大还丹","t":"丹符","l":"5"},{"id":1011485,"n":"二品天乾丹","t":"丹符","l":"5"},{"id":1011615,"n":"二品天化丹","t":"丹符","l":"5"},{"id":3010215,"n":"二品天罡丸","t":"丹符","l":"5"},{"id":3010225,"n":"二品天罡丸","t":"丹符","l":"5"},{"id":3010235,"n":"二品天罡丸","t":"丹符","l":"5"},{"id":3010245,"n":"二品天罡丸","t":"丹符","l":"5"},{"id":3010255,"n":"二品天罡丸","t":"丹符","l":"5"},{"id":1011755,"n":"二品太玄复明丹","t":"丹符","l":"5"},{"id":1011235,"n":"二品子午丹","t":"丹符","l":"5"},{"id":3010615,"n":"二品幻心魔香","t":"丹符","l":"5"},{"id":3010625,"n":"二品幻心魔香","t":"丹符","l":"5"},{"id":3010635,"n":"二品幻心魔香","t":"丹符","l":"5"},{"id":3010645,"n":"二品幻心魔香","t":"丹符","l":"5"},{"id":3010655,"n":"二品幻心魔香","t":"丹符","l":"5"},{"id":1011155,"n":"二品幽冥饮魄丹","t":"丹符","l":"5"},{"id":1011145,"n":"二品广陵丹","t":"丹符","l":"5"},{"id":1011275,"n":"二品延寿丹","t":"丹符","l":"5"},{"id":1011405,"n":"二品开阳丹","t":"丹符","l":"5"},{"id":1011605,"n":"二品悟道丹","t":"丹符","l":"5"},{"id":3000215,"n":"二品情花散","t":"丹符","l":"5"},{"id":3000225,"n":"二品情花散","t":"丹符","l":"5"},{"id":3000235,"n":"二品情花散","t":"丹符","l":"5"},{"id":3000245,"n":"二品情花散","t":"丹符","l":"5"},{"id":3000255,"n":"二品情花散","t":"丹符","l":"5"},{"id":1051165,"n":"二品拳灵果","t":"丹符","l":"5"},{"id":1051185,"n":"二品指灵果","t":"丹符","l":"5"},{"id":1051175,"n":"二品掌灵果","t":"丹符","l":"5"},{"id":1011695,"n":"二品无相丹","t":"丹符","l":"5"},{"id":1011685,"n":"二品星罗丹","t":"丹符","l":"5"},{"id":1051125,"n":"二品木灵果","t":"丹符","l":"5"},{"id":1051145,"n":"二品枪灵果","t":"丹符","l":"5"},{"id":1021015,"n":"二品毒雾丹","t":"丹符","l":"5"},{"id":1051085,"n":"二品水灵果","t":"丹符","l":"5"},{"id":1011065,"n":"二品活血丹","t":"丹符","l":"5"},{"id":1011255,"n":"二品浑天丹","t":"丹符","l":"5"},{"id":3000715,"n":"二品浩气丹","t":"丹符","l":"5"},{"id":3000725,"n":"二品浩气丹","t":"丹符","l":"5"},{"id":3000735,"n":"二品浩气丹","t":"丹符","l":"5"},{"id":3000745,"n":"二品浩气丹","t":"丹符","l":"5"},{"id":3000755,"n":"二品浩气丹","t":"丹符","l":"5"},{"id":3000115,"n":"二品淬肠百虫膏","t":"丹符","l":"5"},{"id":3000125,"n":"二品淬肠百虫膏","t":"丹符","l":"5"},{"id":3000135,"n":"二品淬肠百虫膏","t":"丹符","l":"5"},{"id":3000145,"n":"二品淬肠百虫膏","t":"丹符","l":"5"},{"id":3000155,"n":"二品淬肠百虫膏","t":"丹符","l":"5"},{"id":5031035,"n":"二品混合药材","t":"材料","l":"5"},{"id":1011735,"n":"二品清蕴丹","t":"丹符","l":"5"},{"id":1051075,"n":"二品火灵果","t":"丹符","l":"5"},{"id":6041015,"n":"二品灵酒","t":"道具","l":"5"},{"id":1011415,"n":"二品炼体丹","t":"丹符","l":"5"},{"id":1011435,"n":"二品炼神丹","t":"丹符","l":"5"},{"id":1011455,"n":"二品炼魂丹","t":"丹符","l":"5"},{"id":1011125,"n":"二品玄元丹","t":"丹符","l":"5"},{"id":1011525,"n":"二品玄微丹","t":"丹符","l":"5"},{"id":1011225,"n":"二品玉琼丹","t":"丹符","l":"5"},{"id":1011395,"n":"二品琉璃驻颜丹","t":"丹符","l":"5"},{"id":1011705,"n":"二品生骨丹","t":"丹符","l":"5"},{"id":1011635,"n":"二品登仙丹","t":"丹符","l":"5"},{"id":1011265,"n":"二品真武塑体丹","t":"丹符","l":"5"},{"id":1011575,"n":"二品破茧丹","t":"丹符","l":"5"},{"id":1031035,"n":"二品神行丹","t":"丹符","l":"5"},{"id":1031025,"n":"二品移星丹","t":"丹符","l":"5"},{"id":1011465,"n":"二品筑基丹","t":"丹符","l":"5"},{"id":1011585,"n":"二品结婴丹","t":"丹符","l":"5"},{"id":1011625,"n":"二品羽化丹","t":"丹符","l":"5"},{"id":1011105,"n":"二品聚气丹","t":"丹符","l":"5"},{"id":3010315,"n":"二品聚气丹","t":"丹符","l":"5"},{"id":3010325,"n":"二品聚气丹","t":"丹符","l":"5"},{"id":3010335,"n":"二品聚气丹","t":"丹符","l":"5"},{"id":3010345,"n":"二品聚气丹","t":"丹符","l":"5"},{"id":3010355,"n":"二品聚气丹","t":"丹符","l":"5"},{"id":1011515,"n":"二品聚灵丹","t":"丹符","l":"5"},{"id":1011305,"n":"二品茯苓丹","t":"丹符","l":"5"},{"id":1011165,"n":"二品蓄力丹","t":"丹符","l":"5"},{"id":1011445,"n":"二品蕴魂丹","t":"丹符","l":"5"},{"id":1011245,"n":"二品蜕骨丹","t":"丹符","l":"5"},{"id":1011425,"n":"二品融灵丹","t":"丹符","l":"5"},{"id":1011085,"n":"二品融血丹","t":"丹符","l":"5"},{"id":1011205,"n":"二品血煞破阳丹","t":"丹符","l":"5"},{"id":3010415,"n":"二品血阳丹","t":"丹符","l":"5"},{"id":3010425,"n":"二品血阳丹","t":"丹符","l":"5"},{"id":3010435,"n":"二品血阳丹","t":"丹符","l":"5"},{"id":3010445,"n":"二品血阳丹","t":"丹符","l":"5"},{"id":3010455,"n":"二品血阳丹","t":"丹符","l":"5"},{"id":1011015,"n":"二品补元丹","t":"丹符","l":"5"},{"id":1011295,"n":"二品补天丹","t":"丹符","l":"5"},{"id":1011045,"n":"二品补气丹","t":"丹符","l":"5"},{"id":1011175,"n":"二品赤阳丹","t":"丹符","l":"5"},{"id":3000915,"n":"二品逆脉丹","t":"丹符","l":"5"},{"id":3000925,"n":"二品逆脉丹","t":"丹符","l":"5"},{"id":3000935,"n":"二品逆脉丹","t":"丹符","l":"5"},{"id":3000945,"n":"二品逆脉丹","t":"丹符","l":"5"},{"id":3000955,"n":"二品逆脉丹","t":"丹符","l":"5"},{"id":6291015,"n":"二品道心果","t":"丹符","l":"5"},{"id":3000815,"n":"二品邪元丹","t":"丹符","l":"5"},{"id":3000825,"n":"二品邪元丹","t":"丹符","l":"5"},{"id":3000835,"n":"二品邪元丹","t":"丹符","l":"5"},{"id":3000845,"n":"二品邪元丹","t":"丹符","l":"5"},{"id":3000855,"n":"二品邪元丹","t":"丹符","l":"5"},{"id":3000315,"n":"二品雪上一枝梅","t":"丹符","l":"5"},{"id":3000325,"n":"二品雪上一枝梅","t":"丹符","l":"5"},{"id":3000335,"n":"二品雪上一枝梅","t":"丹符","l":"5"},{"id":3000345,"n":"二品雪上一枝梅","t":"丹符","l":"5"},{"id":3000355,"n":"二品雪上一枝梅","t":"丹符","l":"5"},{"id":1051095,"n":"二品雷灵果","t":"丹符","l":"5"},{"id":1011675,"n":"二品青龙丹","t":"丹符","l":"5"},{"id":1051105,"n":"二品风灵果","t":"丹符","l":"5"},{"id":1031015,"n":"二品飞云丹","t":"丹符","l":"5"},{"id":3010715,"n":"二品魔焰灼腚珠","t":"丹符","l":"5"},{"id":3010725,"n":"二品魔焰灼腚珠","t":"丹符","l":"5"},{"id":3010735,"n":"二品魔焰灼腚珠","t":"丹符","l":"5"},{"id":3010745,"n":"二品魔焰灼腚珠","t":"丹符","l":"5"},{"id":3010755,"n":"二品魔焰灼腚珠","t":"丹符","l":"5"},{"id":3000415,"n":"二品魔障丹","t":"丹符","l":"5"},{"id":3000425,"n":"二品魔障丹","t":"丹符","l":"5"},{"id":3000435,"n":"二品魔障丹","t":"丹符","l":"5"},{"id":3000445,"n":"二品魔障丹","t":"丹符","l":"5"},{"id":3000455,"n":"二品魔障丹","t":"丹符","l":"5"},{"id":3010815,"n":"二品鸩雨丹","t":"丹符","l":"5"},{"id":3010825,"n":"二品鸩雨丹","t":"丹符","l":"5"},{"id":3010835,"n":"二品鸩雨丹","t":"丹符","l":"5"},{"id":3010845,"n":"二品鸩雨丹","t":"丹符","l":"5"},{"id":3010855,"n":"二品鸩雨丹","t":"丹符","l":"5"},{"id":1011645,"n":"二品鸿蒙丹","t":"丹符","l":"5"},{"id":1011335,"n":"二品黄精丸","t":"丹符","l":"5"},{"id":1011655,"n":"二品黄龙丹","t":"丹符","l":"5"},{"id":1011195,"n":"二品龙力丹","t":"丹符","l":"5"},{"id":6091023,"n":"二当家的书","t":"道具","l":"3"},{"id":6051491,"n":"云中丹丹方","t":"道具","l":"3"},{"id":5341801,"n":"云伏金","t":"材料","l":"5"},{"id":5301102,"n":"云尘丝桐","t":"材料","l":"5"},{"id":5311201,"n":"云影露","t":"材料","l":"4"},{"id":5021364,"n":"云断利爪","t":"材料","l":"1"},{"id":5121151,"n":"云焰尾","t":"材料","l":"5"},{"id":5321101,"n":"云琉珠","t":"材料","l":"6"},{"id":5281103,"n":"云锡岩精","t":"材料","l":"3"},{"id":6171303,"n":"云锡岩精鉴识","t":"道具","l":"3"},{"id":6301015,"n":"云陌州东岳图","t":"道具","l":"5"},{"id":6301046,"n":"云陌州中岳图","t":"道具","l":"6"},{"id":6301045,"n":"云陌州北岳图","t":"道具","l":"5"},{"id":6301035,"n":"云陌州南岳图","t":"道具","l":"5"},{"id":8103201,"n":"云陌州地理图","t":"道具","l":"5"},{"id":6301025,"n":"云陌州西岳图","t":"道具","l":"5"},{"id":6151026,"n":"云龙纹玉","t":"特殊","l":"6"},{"id":7021026,"n":"云龙纹玉","t":"特殊","l":"6"},{"id":1011502,"n":"五品万河丹","t":"丹符","l":"2"},{"id":1011542,"n":"五品三花丹","t":"丹符","l":"2"},{"id":1011742,"n":"五品三花护心丹","t":"丹符","l":"2"},{"id":1011322,"n":"五品九天禳寿丹","t":"丹符","l":"2"},{"id":1011092,"n":"五品九转圣阳丹","t":"丹符","l":"2"},{"id":1011532,"n":"五品云中丹","t":"丹符","l":"2"},{"id":1011362,"n":"五品人参养荣丸","t":"丹符","l":"2"},{"id":3000512,"n":"五品仁善丹","t":"丹符","l":"2"},{"id":3000522,"n":"五品仁善丹","t":"丹符","l":"2"},{"id":3000532,"n":"五品仁善丹","t":"丹符","l":"2"},{"id":3000542,"n":"五品仁善丹","t":"丹符","l":"2"},{"id":3000552,"n":"五品仁善丹","t":"丹符","l":"2"},{"id":3000612,"n":"五品元阳丹","t":"丹符","l":"2"},{"id":3000622,"n":"五品元阳丹","t":"丹符","l":"2"},{"id":3000632,"n":"五品元阳丹","t":"丹符","l":"2"},{"id":3000642,"n":"五品元阳丹","t":"丹符","l":"2"},{"id":3000652,"n":"五品元阳丹","t":"丹符","l":"2"},{"id":1011562,"n":"五品六窍丹","t":"丹符","l":"2"},{"id":1011372,"n":"五品养颜丹","t":"丹符","l":"2"},{"id":3010912,"n":"五品冥元夺命丹","t":"丹符","l":"2"},{"id":3010922,"n":"五品冥元夺命丹","t":"丹符","l":"2"},{"id":3010932,"n":"五品冥元夺命丹","t":"丹符","l":"2"},{"id":3010942,"n":"五品冥元夺命丹","t":"丹符","l":"2"},{"id":3010952,"n":"五品冥元夺命丹","t":"丹符","l":"2"},{"id":1011662,"n":"五品冰心丹","t":"丹符","l":"2"},{"id":3010512,"n":"五品冰魄丹","t":"丹符","l":"2"},{"id":3010522,"n":"五品冰魄丹","t":"丹符","l":"2"},{"id":3010532,"n":"五品冰魄丹","t":"丹符","l":"2"},{"id":3010542,"n":"五品冰魄丹","t":"丹符","l":"2"},{"id":3010552,"n":"五品冰魄丹","t":"丹符","l":"2"},{"id":1051132,"n":"五品刀灵果","t":"丹符","l":"2"},{"id":1051152,"n":"五品剑灵果","t":"丹符","l":"2"},{"id":1011472,"n":"五品化晶丹","t":"丹符","l":"2"},{"id":1011552,"n":"五品化灵丹","t":"丹符","l":"2"},{"id":1011052,"n":"五品化瘀丹","t":"丹符","l":"2"},{"id":1011592,"n":"五品化神丹","t":"丹符","l":"2"},{"id":1011342,"n":"五品十全大补丸","t":"丹符","l":"2"},{"id":1011352,"n":"五品十精丸","t":"丹符","l":"2"},{"id":3010112,"n":"五品千毒香","t":"丹符","l":"2"},{"id":3010122,"n":"五品千毒香","t":"丹符","l":"2"},{"id":3010132,"n":"五品千毒香","t":"丹符","l":"2"},{"id":3010142,"n":"五品千毒香","t":"丹符","l":"2"},{"id":3010152,"n":"五品千毒香","t":"丹符","l":"2"},{"id":1011182,"n":"五品嗜血丹","t":"丹符","l":"2"},{"id":1051112,"n":"五品土灵果","t":"丹符","l":"2"},{"id":1011312,"n":"五品地仙丹","t":"丹符","l":"2"},{"id":1011492,"n":"五品地坤丹","t":"丹符","l":"2"},{"id":1011112,"n":"五品培元丹","t":"丹符","l":"2"},{"id":1011212,"n":"五品塑骨丹","t":"丹符","l":"2"},{"id":1011282,"n":"五品壮元丹","t":"丹符","l":"2"},{"id":1011382,"n":"五品复容丹","t":"丹符","l":"2"},{"id":1011132,"n":"五品复灵丹","t":"丹符","l":"2"},{"id":1011072,"n":"五品复生丹","t":"丹符","l":"2"},{"id":1011712,"n":"五品大还丹","t":"丹符","l":"2"},{"id":1011482,"n":"五品天乾丹","t":"丹符","l":"2"},{"id":1011612,"n":"五品天化丹","t":"丹符","l":"2"},{"id":3010212,"n":"五品天罡丸","t":"丹符","l":"2"},{"id":3010222,"n":"五品天罡丸","t":"丹符","l":"2"},{"id":3010232,"n":"五品天罡丸","t":"丹符","l":"2"},{"id":3010242,"n":"五品天罡丸","t":"丹符","l":"2"},{"id":3010252,"n":"五品天罡丸","t":"丹符","l":"2"},{"id":1011752,"n":"五品太玄复明丹","t":"丹符","l":"2"},{"id":1011232,"n":"五品子午丹","t":"丹符","l":"2"},{"id":3010612,"n":"五品幻心魔香","t":"丹符","l":"2"},{"id":3010622,"n":"五品幻心魔香","t":"丹符","l":"2"},{"id":3010632,"n":"五品幻心魔香","t":"丹符","l":"2"},{"id":3010642,"n":"五品幻心魔香","t":"丹符","l":"2"},{"id":3010652,"n":"五品幻心魔香","t":"丹符","l":"2"},{"id":1011152,"n":"五品幽冥饮魄丹","t":"丹符","l":"2"},{"id":1011142,"n":"五品广陵丹","t":"丹符","l":"2"},{"id":1011272,"n":"五品延寿丹","t":"丹符","l":"2"},{"id":1011402,"n":"五品开阳丹","t":"丹符","l":"2"},{"id":1011602,"n":"五品悟道丹","t":"丹符","l":"2"},{"id":3000212,"n":"五品情花散","t":"丹符","l":"2"},{"id":3000222,"n":"五品情花散","t":"丹符","l":"2"},{"id":3000232,"n":"五品情花散","t":"丹符","l":"2"},{"id":3000242,"n":"五品情花散","t":"丹符","l":"2"},{"id":3000252,"n":"五品情花散","t":"丹符","l":"2"},{"id":1051162,"n":"五品拳灵果","t":"丹符","l":"2"},{"id":1051182,"n":"五品指灵果","t":"丹符","l":"2"},{"id":1051172,"n":"五品掌灵果","t":"丹符","l":"2"},{"id":1011692,"n":"五品无相丹","t":"丹符","l":"2"},{"id":1011682,"n":"五品星罗丹","t":"丹符","l":"2"},{"id":1051122,"n":"五品木灵果","t":"丹符","l":"2"},{"id":1051142,"n":"五品枪灵果","t":"丹符","l":"2"},{"id":1021012,"n":"五品毒雾丹","t":"丹符","l":"2"},{"id":1051082,"n":"五品水灵果","t":"丹符","l":"2"},{"id":1011062,"n":"五品活血丹","t":"丹符","l":"2"},{"id":1011252,"n":"五品浑天丹","t":"丹符","l":"2"},{"id":3000712,"n":"五品浩气丹","t":"丹符","l":"2"},{"id":3000722,"n":"五品浩气丹","t":"丹符","l":"2"},{"id":3000732,"n":"五品浩气丹","t":"丹符","l":"2"},{"id":3000742,"n":"五品浩气丹","t":"丹符","l":"2"},{"id":3000752,"n":"五品浩气丹","t":"丹符","l":"2"},{"id":3000112,"n":"五品淬肠百虫膏","t":"丹符","l":"2"},{"id":3000122,"n":"五品淬肠百虫膏","t":"丹符","l":"2"},{"id":3000132,"n":"五品淬肠百虫膏","t":"丹符","l":"2"},{"id":3000142,"n":"五品淬肠百虫膏","t":"丹符","l":"2"},{"id":3000152,"n":"五品淬肠百虫膏","t":"丹符","l":"2"},{"id":5031032,"n":"五品混合药材","t":"材料","l":"2"},{"id":1011732,"n":"五品清蕴丹","t":"丹符","l":"2"},{"id":1051072,"n":"五品火灵果","t":"丹符","l":"2"},{"id":6041012,"n":"五品灵酒","t":"道具","l":"2"},{"id":1011412,"n":"五品炼体丹","t":"丹符","l":"2"},{"id":1011432,"n":"五品炼神丹","t":"丹符","l":"2"},{"id":1011452,"n":"五品炼魂丹","t":"丹符","l":"2"},{"id":1011122,"n":"五品玄元丹","t":"丹符","l":"2"},{"id":1011522,"n":"五品玄微丹","t":"丹符","l":"2"},{"id":1011222,"n":"五品玉琼丹","t":"丹符","l":"2"},{"id":1011392,"n":"五品琉璃驻颜丹","t":"丹符","l":"2"},{"id":1011702,"n":"五品生骨丹","t":"丹符","l":"2"},{"id":1011632,"n":"五品登仙丹","t":"丹符","l":"2"},{"id":1011262,"n":"五品真武塑体丹","t":"丹符","l":"2"},{"id":1011572,"n":"五品破茧丹","t":"丹符","l":"2"},{"id":1031032,"n":"五品神行丹","t":"丹符","l":"2"},{"id":1031022,"n":"五品移星丹","t":"丹符","l":"2"},{"id":1011462,"n":"五品筑基丹","t":"丹符","l":"2"},{"id":1011582,"n":"五品结婴丹","t":"丹符","l":"2"},{"id":1011622,"n":"五品羽化丹","t":"丹符","l":"2"},{"id":1011102,"n":"五品聚气丹","t":"丹符","l":"2"},{"id":3010312,"n":"五品聚气丹","t":"丹符","l":"2"},{"id":3010322,"n":"五品聚气丹","t":"丹符","l":"2"},{"id":3010332,"n":"五品聚气丹","t":"丹符","l":"2"},{"id":3010342,"n":"五品聚气丹","t":"丹符","l":"2"},{"id":3010352,"n":"五品聚气丹","t":"丹符","l":"2"},{"id":1011512,"n":"五品聚灵丹","t":"丹符","l":"2"},{"id":1011302,"n":"五品茯苓丹","t":"丹符","l":"2"},{"id":1011162,"n":"五品蓄力丹","t":"丹符","l":"2"},{"id":1011442,"n":"五品蕴魂丹","t":"丹符","l":"2"},{"id":1011242,"n":"五品蜕骨丹","t":"丹符","l":"2"},{"id":1011422,"n":"五品融灵丹","t":"丹符","l":"2"},{"id":1011082,"n":"五品融血丹","t":"丹符","l":"2"},{"id":1011202,"n":"五品血煞破阳丹","t":"丹符","l":"2"},{"id":3010412,"n":"五品血阳丹","t":"丹符","l":"2"},{"id":3010422,"n":"五品血阳丹","t":"丹符","l":"2"},{"id":3010432,"n":"五品血阳丹","t":"丹符","l":"2"},{"id":3010442,"n":"五品血阳丹","t":"丹符","l":"2"},{"id":3010452,"n":"五品血阳丹","t":"丹符","l":"2"},{"id":1011012,"n":"五品补元丹","t":"丹符","l":"2"},{"id":1011292,"n":"五品补天丹","t":"丹符","l":"2"},{"id":1011042,"n":"五品补气丹","t":"丹符","l":"2"},{"id":1011172,"n":"五品赤阳丹","t":"丹符","l":"2"},{"id":3000912,"n":"五品逆脉丹","t":"丹符","l":"2"},{"id":3000922,"n":"五品逆脉丹","t":"丹符","l":"2"},{"id":3000932,"n":"五品逆脉丹","t":"丹符","l":"2"},{"id":3000942,"n":"五品逆脉丹","t":"丹符","l":"2"},{"id":3000952,"n":"五品逆脉丹","t":"丹符","l":"2"},{"id":6291012,"n":"五品道心果","t":"丹符","l":"2"},{"id":3000812,"n":"五品邪元丹","t":"丹符","l":"2"},{"id":3000822,"n":"五品邪元丹","t":"丹符","l":"2"},{"id":3000832,"n":"五品邪元丹","t":"丹符","l":"2"},{"id":3000842,"n":"五品邪元丹","t":"丹符","l":"2"},{"id":3000852,"n":"五品邪元丹","t":"丹符","l":"2"},{"id":3000312,"n":"五品雪上一枝梅","t":"丹符","l":"2"},{"id":3000322,"n":"五品雪上一枝梅","t":"丹符","l":"2"},{"id":3000332,"n":"五品雪上一枝梅","t":"丹符","l":"2"},{"id":3000342,"n":"五品雪上一枝梅","t":"丹符","l":"2"},{"id":3000352,"n":"五品雪上一枝梅","t":"丹符","l":"2"},{"id":1051092,"n":"五品雷灵果","t":"丹符","l":"2"},{"id":1011672,"n":"五品青龙丹","t":"丹符","l":"2"},{"id":1051102,"n":"五品风灵果","t":"丹符","l":"2"},{"id":1031012,"n":"五品飞云丹","t":"丹符","l":"2"},{"id":3010712,"n":"五品魔焰灼腚珠","t":"丹符","l":"2"},{"id":3010722,"n":"五品魔焰灼腚珠","t":"丹符","l":"2"},{"id":3010732,"n":"五品魔焰灼腚珠","t":"丹符","l":"2"},{"id":3010742,"n":"五品魔焰灼腚珠","t":"丹符","l":"2"},{"id":3010752,"n":"五品魔焰灼腚珠","t":"丹符","l":"2"},{"id":3000412,"n":"五品魔障丹","t":"丹符","l":"2"},{"id":3000422,"n":"五品魔障丹","t":"丹符","l":"2"},{"id":3000432,"n":"五品魔障丹","t":"丹符","l":"2"},{"id":3000442,"n":"五品魔障丹","t":"丹符","l":"2"},{"id":3000452,"n":"五品魔障丹","t":"丹符","l":"2"},{"id":3010812,"n":"五品鸩雨丹","t":"丹符","l":"2"},{"id":3010822,"n":"五品鸩雨丹","t":"丹符","l":"2"},{"id":3010832,"n":"五品鸩雨丹","t":"丹符","l":"2"},{"id":3010842,"n":"五品鸩雨丹","t":"丹符","l":"2"},{"id":3010852,"n":"五品鸩雨丹","t":"丹符","l":"2"},{"id":1011642,"n":"五品鸿蒙丹","t":"丹符","l":"2"},{"id":1011332,"n":"五品黄精丸","t":"丹符","l":"2"},{"id":1011652,"n":"五品黄龙丹","t":"丹符","l":"2"},{"id":1011192,"n":"五品龙力丹","t":"丹符","l":"2"},{"id":1011722,"n":"五宝大还丹","t":"丹符","l":"5"},{"id":6051682,"n":"五宝大还丹丹方","t":"道具","l":"6"},{"id":5081445,"n":"五彩神石","t":"材料","l":"4"},{"id":7000107,"n":"五方玉籼","t":"道具","l":"5"},{"id":5031274,"n":"五爪藤","t":"材料","l":"4"},{"id":2021264,"n":"五爪藤药谱","t":"道具","l":"3"},{"id":5081685,"n":"五行仙轮","t":"材料","l":"4"},{"id":6051321,"n":"人参养荣丸丹方","t":"道具","l":"4"},{"id":7000049,"n":"人面果","t":"丹符","l":"1"},{"id":6211025,"n":"人面鱼纹彩陶盆","t":"特殊","l":"6"},{"id":7081016,"n":"人面鱼纹彩陶盆","t":"特殊","l":"6"},{"id":5031686,"n":"仁佑温神叶","t":"材料","l":"6"},{"id":2021676,"n":"仁佑温神叶药谱","t":"道具","l":"5"},{"id":6053051,"n":"仁善丹丹方","t":"道具","l":"5"},{"id":6053052,"n":"仁善丹丹方","t":"道具","l":"5"},{"id":6053053,"n":"仁善丹丹方","t":"道具","l":"5"},{"id":6053054,"n":"仁善丹丹方","t":"道具","l":"5"},{"id":6053055,"n":"仁善丹丹方","t":"道具","l":"5"},{"id":5081575,"n":"仙人厪","t":"材料","l":"5"},{"id":5021465,"n":"仙品悟心砂","t":"材料","l":"3"},{"id":6440094,"n":"仙品沉木宝箱","t":"道具","l":"4"},{"id":5021475,"n":"仙品炼神璃","t":"材料","l":"3"},{"id":5021754,"n":"仙品炼魂玉","t":"材料","l":"5"},{"id":6440096,"n":"仙品玄晶宝箱","t":"道具","l":"6"},{"id":6440095,"n":"仙品精金宝箱","t":"道具","l":"5"},{"id":2822004,"n":"仙法之力-东方茗雪","t":"道具","l":"6"},{"id":2822001,"n":"仙法之力-剑一","t":"道具","l":"6"},{"id":2822006,"n":"仙法之力-沧泷","t":"道具","l":"6"},{"id":2822005,"n":"仙法之力-离珠","t":"道具","l":"6"},{"id":2822002,"n":"仙法之力-芦花王","t":"道具","l":"6"},{"id":2822003,"n":"仙法之力-蔽日仙菌","t":"道具","l":"6"},{"id":2822031,"n":"仙法之助1-东方茗雪","t":"道具","l":"6"},{"id":2822007,"n":"仙法之助1-剑一","t":"道具","l":"6"},{"id":2822040,"n":"仙法之助1-沧泷","t":"道具","l":"6"},{"id":2822036,"n":"仙法之助1-离珠","t":"道具","l":"6"},{"id":2822016,"n":"仙法之助1-芦花王","t":"道具","l":"6"},{"id":2822021,"n":"仙法之助1-蔽日仙菌","t":"道具","l":"6"},{"id":2822030,"n":"仙法之助10-蔽日仙菌","t":"道具","l":"6"},{"id":2822032,"n":"仙法之助2-东方茗雪","t":"道具","l":"6"},{"id":2822008,"n":"仙法之助2-剑一","t":"道具","l":"6"},{"id":2822041,"n":"仙法之助2-沧泷","t":"道具","l":"6"},{"id":2822037,"n":"仙法之助2-离珠","t":"道具","l":"6"},{"id":2822017,"n":"仙法之助2-芦花王","t":"道具","l":"6"},{"id":2822022,"n":"仙法之助2-蔽日仙菌","t":"道具","l":"6"},{"id":2822033,"n":"仙法之助3-东方茗雪","t":"道具","l":"6"},{"id":2822009,"n":"仙法之助3-剑一","t":"道具","l":"6"},{"id":2822042,"n":"仙法之助3-沧泷","t":"道具","l":"6"},{"id":2822038,"n":"仙法之助3-离珠","t":"道具","l":"6"},{"id":2822018,"n":"仙法之助3-芦花王","t":"道具","l":"6"},{"id":2822023,"n":"仙法之助3-蔽日仙菌","t":"道具","l":"6"},{"id":2822034,"n":"仙法之助4-东方茗雪","t":"道具","l":"6"},{"id":2822010,"n":"仙法之助4-剑一","t":"道具","l":"6"},{"id":2822043,"n":"仙法之助4-沧泷","t":"道具","l":"6"},{"id":2822039,"n":"仙法之助4-离珠","t":"道具","l":"6"},{"id":2822019,"n":"仙法之助4-芦花王","t":"道具","l":"6"},{"id":2822024,"n":"仙法之助4-蔽日仙菌","t":"道具","l":"6"},{"id":2822035,"n":"仙法之助5-东方茗雪","t":"道具","l":"6"},{"id":2822011,"n":"仙法之助5-剑一","t":"道具","l":"6"},{"id":2822044,"n":"仙法之助5-沧泷","t":"道具","l":"6"},{"id":2822020,"n":"仙法之助5-芦花王","t":"道具","l":"6"},{"id":2822025,"n":"仙法之助5-蔽日仙菌","t":"道具","l":"6"},{"id":2822012,"n":"仙法之助6-剑一","t":"道具","l":"6"},{"id":2822026,"n":"仙法之助6-蔽日仙菌","t":"道具","l":"6"},{"id":2822013,"n":"仙法之助7-剑一","t":"道具","l":"6"},{"id":2822027,"n":"仙法之助7-蔽日仙菌","t":"道具","l":"6"},{"id":2822014,"n":"仙法之助8-剑一","t":"道具","l":"6"},{"id":2822028,"n":"仙法之助8-蔽日仙菌","t":"道具","l":"6"},{"id":2822015,"n":"仙法之助9-剑一","t":"道具","l":"6"},{"id":2822029,"n":"仙法之助9-蔽日仙菌","t":"道具","l":"6"},{"id":5081835,"n":"仙泪云母","t":"材料","l":"5"},{"id":7000414,"n":"仙石碎片","t":"道具","l":"6"},{"id":2821101,"n":"仙羽","t":"货币资源","l":"6"},{"id":2821005,"n":"仙蕴丹","t":"丹符","l":"6"},{"id":7000040,"n":"仿制的伏羲绳","t":"道具","l":"5"},{"id":6111016,"n":"传送符","t":"道具","l":"6"},{"id":7000056,"n":"伶仃集","t":"道具","l":"3"},{"id":7000058,"n":"伶仃集·无悔","t":"道具","l":"3"},{"id":7000057,"n":"伶仃集·有愧","t":"道具","l":"3"},{"id":8103721,"n":"侍女图则","t":"道具","l":"5"},{"id":8104110,"n":"元木·九幻灵根","t":"道具","l":"6"},{"id":5081715,"n":"元极磁叶","t":"材料","l":"5"},{"id":6053061,"n":"元阳丹丹方","t":"道具","l":"5"},{"id":6053062,"n":"元阳丹丹方","t":"道具","l":"5"},{"id":6053063,"n":"元阳丹丹方","t":"道具","l":"5"},{"id":6053064,"n":"元阳丹丹方","t":"道具","l":"5"},{"id":6053065,"n":"元阳丹丹方","t":"道具","l":"5"},{"id":6061241,"n":"充元丹炉","t":"道具","l":"5"},{"id":6061311,"n":"充灵丹炉","t":"道具","l":"5"},{"id":5082255,"n":"先天一气·土","t":"道具","l":"6"},{"id":5082275,"n":"先天一气·妖","t":"道具","l":"6"},{"id":5082235,"n":"先天一气·木","t":"道具","l":"6"},{"id":5082245,"n":"先天一气·水","t":"道具","l":"6"},{"id":5082285,"n":"先天一气·生","t":"道具","l":"6"},{"id":2821006,"n":"先天一气·鸿蒙","t":"道具","l":"6"},{"id":5081485,"n":"先天壬水","t":"材料","l":"5"},{"id":8104001,"n":"光莲","t":"道具","l":"6"},{"id":8104002,"n":"光莲","t":"道具","l":"6"},{"id":8104003,"n":"光莲","t":"道具","l":"6"},{"id":5081865,"n":"光阴流沙","t":"材料","l":"4"},{"id":7000017,"n":"兔妖的胡萝卜","t":"丹符","l":"1"},{"id":7000018,"n":"兔妖的胡萝卜","t":"丹符","l":"2"},{"id":7000019,"n":"兔妖的胡萝卜","t":"丹符","l":"3"},{"id":5081595,"n":"兜率仙芝","t":"材料","l":"5"},{"id":6221012,"n":"八卦图","t":"特殊","l":"2"},{"id":7091012,"n":"八卦图","t":"特殊","l":"2"},{"id":6341016,"n":"八宝饭","t":"道具","l":"4"},{"id":7000169,"n":"六出冰花","t":"道具","l":"5"},{"id":1011501,"n":"六品万河丹","t":"丹符","l":"1"},{"id":1011541,"n":"六品三花丹","t":"丹符","l":"1"},{"id":1011741,"n":"六品三花护心丹","t":"丹符","l":"1"},{"id":1011321,"n":"六品九天禳寿丹","t":"丹符","l":"1"},{"id":1011091,"n":"六品九转圣阳丹","t":"丹符","l":"1"},{"id":1011531,"n":"六品云中丹","t":"丹符","l":"1"},{"id":1011361,"n":"六品人参养荣丸","t":"丹符","l":"1"},{"id":3000511,"n":"六品仁善丹","t":"丹符","l":"1"},{"id":3000521,"n":"六品仁善丹","t":"丹符","l":"1"},{"id":3000531,"n":"六品仁善丹","t":"丹符","l":"1"},{"id":3000541,"n":"六品仁善丹","t":"丹符","l":"1"},{"id":3000551,"n":"六品仁善丹","t":"丹符","l":"1"},{"id":3000611,"n":"六品元阳丹","t":"丹符","l":"1"},{"id":3000621,"n":"六品元阳丹","t":"丹符","l":"1"},{"id":3000631,"n":"六品元阳丹","t":"丹符","l":"1"},{"id":3000641,"n":"六品元阳丹","t":"丹符","l":"1"},{"id":3000651,"n":"六品元阳丹","t":"丹符","l":"1"},{"id":1011561,"n":"六品六窍丹","t":"丹符","l":"1"},{"id":1011371,"n":"六品养颜丹","t":"丹符","l":"1"},{"id":3010911,"n":"六品冥元夺命丹","t":"丹符","l":"1"},{"id":3010921,"n":"六品冥元夺命丹","t":"丹符","l":"1"},{"id":3010931,"n":"六品冥元夺命丹","t":"丹符","l":"1"},{"id":3010941,"n":"六品冥元夺命丹","t":"丹符","l":"1"},{"id":3010951,"n":"六品冥元夺命丹","t":"丹符","l":"1"},{"id":1011661,"n":"六品冰心丹","t":"丹符","l":"1"},{"id":3010511,"n":"六品冰魄丹","t":"丹符","l":"1"},{"id":3010521,"n":"六品冰魄丹","t":"丹符","l":"1"},{"id":3010531,"n":"六品冰魄丹","t":"丹符","l":"1"},{"id":3010541,"n":"六品冰魄丹","t":"丹符","l":"1"},{"id":3010551,"n":"六品冰魄丹","t":"丹符","l":"1"},{"id":1011471,"n":"六品化晶丹","t":"丹符","l":"1"},{"id":1011551,"n":"六品化灵丹","t":"丹符","l":"1"},{"id":1011051,"n":"六品化瘀丹","t":"丹符","l":"1"},{"id":1011591,"n":"六品化神丹","t":"丹符","l":"1"},{"id":1011341,"n":"六品十全大补丸","t":"丹符","l":"1"},{"id":1011351,"n":"六品十精丸","t":"丹符","l":"1"},{"id":3010111,"n":"六品千毒香","t":"丹符","l":"1"},{"id":3010121,"n":"六品千毒香","t":"丹符","l":"1"},{"id":3010131,"n":"六品千毒香","t":"丹符","l":"1"},{"id":3010141,"n":"六品千毒香","t":"丹符","l":"1"},{"id":3010151,"n":"六品千毒香","t":"丹符","l":"1"},{"id":1011181,"n":"六品嗜血丹","t":"丹符","l":"1"},{"id":1011311,"n":"六品地仙丹","t":"丹符","l":"1"},{"id":1011491,"n":"六品地坤丹","t":"丹符","l":"1"},{"id":1011111,"n":"六品培元丹","t":"丹符","l":"1"},{"id":1011211,"n":"六品塑骨丹","t":"丹符","l":"1"},{"id":1011281,"n":"六品壮元丹","t":"丹符","l":"1"},{"id":1011381,"n":"六品复容丹","t":"丹符","l":"1"},{"id":1011131,"n":"六品复灵丹","t":"丹符","l":"1"},{"id":1011071,"n":"六品复生丹","t":"丹符","l":"1"},{"id":1011711,"n":"六品大还丹","t":"丹符","l":"1"},{"id":1011481,"n":"六品天乾丹","t":"丹符","l":"1"},{"id":1011611,"n":"六品天化丹","t":"丹符","l":"1"},{"id":3010211,"n":"六品天罡丸","t":"丹符","l":"1"},{"id":3010221,"n":"六品天罡丸","t":"丹符","l":"1"},{"id":3010231,"n":"六品天罡丸","t":"丹符","l":"1"},{"id":3010241,"n":"六品天罡丸","t":"丹符","l":"1"},{"id":3010251,"n":"六品天罡丸","t":"丹符","l":"1"},{"id":1011751,"n":"六品太玄复明丹","t":"丹符","l":"1"},{"id":1011231,"n":"六品子午丹","t":"丹符","l":"1"},{"id":3010611,"n":"六品幻心魔香","t":"丹符","l":"1"},{"id":3010621,"n":"六品幻心魔香","t":"丹符","l":"1"},{"id":3010631,"n":"六品幻心魔香","t":"丹符","l":"1"},{"id":3010641,"n":"六品幻心魔香","t":"丹符","l":"1"},{"id":3010651,"n":"六品幻心魔香","t":"丹符","l":"1"},{"id":1011151,"n":"六品幽冥饮魄丹","t":"丹符","l":"1"},{"id":1011141,"n":"六品广陵丹","t":"丹符","l":"1"},{"id":1011271,"n":"六品延寿丹","t":"丹符","l":"1"},{"id":1011401,"n":"六品开阳丹","t":"丹符","l":"1"},{"id":1011601,"n":"六品悟道丹","t":"丹符","l":"1"},{"id":3000211,"n":"六品情花散","t":"丹符","l":"1"},{"id":3000221,"n":"六品情花散","t":"丹符","l":"1"},{"id":3000231,"n":"六品情花散","t":"丹符","l":"1"},{"id":3000241,"n":"六品情花散","t":"丹符","l":"1"},{"id":3000251,"n":"六品情花散","t":"丹符","l":"1"},{"id":1011691,"n":"六品无相丹","t":"丹符","l":"1"},{"id":1011681,"n":"六品星罗丹","t":"丹符","l":"1"},{"id":1021011,"n":"六品毒雾丹","t":"丹符","l":"1"},{"id":1011061,"n":"六品活血丹","t":"丹符","l":"1"},{"id":1011251,"n":"六品浑天丹","t":"丹符","l":"1"},{"id":3000711,"n":"六品浩气丹","t":"丹符","l":"1"},{"id":3000721,"n":"六品浩气丹","t":"丹符","l":"1"},{"id":3000731,"n":"六品浩气丹","t":"丹符","l":"1"},{"id":3000741,"n":"六品浩气丹","t":"丹符","l":"1"},{"id":3000751,"n":"六品浩气丹","t":"丹符","l":"1"},{"id":3000111,"n":"六品淬肠百虫膏","t":"丹符","l":"1"},{"id":3000121,"n":"六品淬肠百虫膏","t":"丹符","l":"1"},{"id":3000131,"n":"六品淬肠百虫膏","t":"丹符","l":"1"},{"id":3000141,"n":"六品淬肠百虫膏","t":"丹符","l":"1"},{"id":3000151,"n":"六品淬肠百虫膏","t":"丹符","l":"1"},{"id":5031031,"n":"六品混合药材","t":"材料","l":"1"},{"id":1011731,"n":"六品清蕴丹","t":"丹符","l":"1"},{"id":6041011,"n":"六品灵酒","t":"道具","l":"1"},{"id":1011411,"n":"六品炼体丹","t":"丹符","l":"1"},{"id":1011431,"n":"六品炼神丹","t":"丹符","l":"1"},{"id":1011451,"n":"六品炼魂丹","t":"丹符","l":"1"},{"id":1011121,"n":"六品玄元丹","t":"丹符","l":"1"},{"id":1011521,"n":"六品玄微丹","t":"丹符","l":"1"},{"id":1011221,"n":"六品玉琼丹","t":"丹符","l":"1"},{"id":1011391,"n":"六品琉璃驻颜丹","t":"丹符","l":"1"},{"id":1011701,"n":"六品生骨丹","t":"丹符","l":"1"},{"id":1011631,"n":"六品登仙丹","t":"丹符","l":"1"},{"id":1011261,"n":"六品真武塑体丹","t":"丹符","l":"1"},{"id":1011571,"n":"六品破茧丹","t":"丹符","l":"1"},{"id":1031031,"n":"六品神行丹","t":"丹符","l":"1"},{"id":1031021,"n":"六品移星丹","t":"丹符","l":"1"},{"id":1011461,"n":"六品筑基丹","t":"丹符","l":"1"},{"id":1011581,"n":"六品结婴丹","t":"丹符","l":"1"},{"id":1011621,"n":"六品羽化丹","t":"丹符","l":"1"},{"id":1011101,"n":"六品聚气丹","t":"丹符","l":"1"},{"id":3010311,"n":"六品聚气丹","t":"丹符","l":"1"},{"id":3010321,"n":"六品聚气丹","t":"丹符","l":"1"},{"id":3010331,"n":"六品聚气丹","t":"丹符","l":"1"},{"id":3010341,"n":"六品聚气丹","t":"丹符","l":"1"},{"id":3010351,"n":"六品聚气丹","t":"丹符","l":"1"},{"id":1011511,"n":"六品聚灵丹","t":"丹符","l":"1"},{"id":1011301,"n":"六品茯苓丹","t":"丹符","l":"1"},{"id":1011161,"n":"六品蓄力丹","t":"丹符","l":"1"},{"id":1011441,"n":"六品蕴魂丹","t":"丹符","l":"1"},{"id":1011241,"n":"六品蜕骨丹","t":"丹符","l":"1"},{"id":1011421,"n":"六品融灵丹","t":"丹符","l":"1"},{"id":1011081,"n":"六品融血丹","t":"丹符","l":"1"},{"id":1011201,"n":"六品血煞破阳丹","t":"丹符","l":"1"},{"id":3010411,"n":"六品血阳丹","t":"丹符","l":"1"},{"id":3010421,"n":"六品血阳丹","t":"丹符","l":"1"},{"id":3010431,"n":"六品血阳丹","t":"丹符","l":"1"},{"id":3010441,"n":"六品血阳丹","t":"丹符","l":"1"},{"id":3010451,"n":"六品血阳丹","t":"丹符","l":"1"},{"id":1011011,"n":"六品补元丹","t":"丹符","l":"1"},{"id":1011291,"n":"六品补天丹","t":"丹符","l":"1"},{"id":1011041,"n":"六品补气丹","t":"丹符","l":"1"},{"id":1011171,"n":"六品赤阳丹","t":"丹符","l":"1"},{"id":3000911,"n":"六品逆脉丹","t":"丹符","l":"1"},{"id":3000921,"n":"六品逆脉丹","t":"丹符","l":"1"},{"id":3000931,"n":"六品逆脉丹","t":"丹符","l":"1"},{"id":3000941,"n":"六品逆脉丹","t":"丹符","l":"1"},{"id":3000951,"n":"六品逆脉丹","t":"丹符","l":"1"},{"id":6291011,"n":"六品道心果","t":"丹符","l":"1"},{"id":3000811,"n":"六品邪元丹","t":"丹符","l":"1"},{"id":3000821,"n":"六品邪元丹","t":"丹符","l":"1"},{"id":3000831,"n":"六品邪元丹","t":"丹符","l":"1"},{"id":3000841,"n":"六品邪元丹","t":"丹符","l":"1"},{"id":3000851,"n":"六品邪元丹","t":"丹符","l":"1"},{"id":3000311,"n":"六品雪上一枝梅","t":"丹符","l":"1"},{"id":3000321,"n":"六品雪上一枝梅","t":"丹符","l":"1"},{"id":3000331,"n":"六品雪上一枝梅","t":"丹符","l":"1"},{"id":3000341,"n":"六品雪上一枝梅","t":"丹符","l":"1"},{"id":3000351,"n":"六品雪上一枝梅","t":"丹符","l":"1"},{"id":1011671,"n":"六品青龙丹","t":"丹符","l":"1"},{"id":1031011,"n":"六品飞云丹","t":"丹符","l":"1"},{"id":3010711,"n":"六品魔焰灼腚珠","t":"丹符","l":"1"},{"id":3010721,"n":"六品魔焰灼腚珠","t":"丹符","l":"1"},{"id":3010731,"n":"六品魔焰灼腚珠","t":"丹符","l":"1"},{"id":3010741,"n":"六品魔焰灼腚珠","t":"丹符","l":"1"},{"id":3010751,"n":"六品魔焰灼腚珠","t":"丹符","l":"1"},{"id":3000411,"n":"六品魔障丹","t":"丹符","l":"1"},{"id":3000421,"n":"六品魔障丹","t":"丹符","l":"1"},{"id":3000431,"n":"六品魔障丹","t":"丹符","l":"1"},{"id":3000441,"n":"六品魔障丹","t":"丹符","l":"1"},{"id":3000451,"n":"六品魔障丹","t":"丹符","l":"1"},{"id":3010811,"n":"六品鸩雨丹","t":"丹符","l":"1"},{"id":3010821,"n":"六品鸩雨丹","t":"丹符","l":"1"},{"id":3010831,"n":"六品鸩雨丹","t":"丹符","l":"1"},{"id":3010841,"n":"六品鸩雨丹","t":"丹符","l":"1"},{"id":3010851,"n":"六品鸩雨丹","t":"丹符","l":"1"},{"id":1011641,"n":"六品鸿蒙丹","t":"丹符","l":"1"},{"id":1011331,"n":"六品黄精丸","t":"丹符","l":"1"},{"id":1011651,"n":"六品黄龙丹","t":"丹符","l":"1"},{"id":1011191,"n":"六品龙力丹","t":"丹符","l":"1"},{"id":6051521,"n":"六窍丹丹方","t":"道具","l":"4"},{"id":5081425,"n":"六翅金蝉羽","t":"材料","l":"4"},{"id":2022087,"n":"具灵醍醐宝典(人道)","t":"道具","l":"4"},{"id":2022088,"n":"具灵醍醐宝典(地道)","t":"道具","l":"5"},{"id":2022089,"n":"具灵醍醐宝典(天道)","t":"道具","l":"6"},{"id":6051331,"n":"养颜丹丹方","t":"道具","l":"3"},{"id":1012015,"n":"养魂丸","t":"丹符","l":"4"},{"id":1041101,"n":"养魂露","t":"丹符","l":"6"},{"id":1041102,"n":"养魂露","t":"丹符","l":"6"},{"id":1041103,"n":"养魂露","t":"丹符","l":"6"},{"id":1041104,"n":"养魂露","t":"丹符","l":"6"},{"id":1041105,"n":"养魂露","t":"丹符","l":"6"},{"id":1041106,"n":"养魂露","t":"丹符","l":"6"},{"id":1041107,"n":"养魂露","t":"丹符","l":"6"},{"id":1041108,"n":"养魂露","t":"丹符","l":"6"},{"id":1041109,"n":"养魂露","t":"丹符","l":"6"},{"id":1041110,"n":"养魂露","t":"丹符","l":"6"},{"id":1041111,"n":"养魂露","t":"丹符","l":"6"},{"id":1041112,"n":"养魂露","t":"丹符","l":"6"},{"id":1041113,"n":"养魂露","t":"丹符","l":"6"},{"id":1041114,"n":"养魂露","t":"丹符","l":"6"},{"id":1041115,"n":"养魂露","t":"丹符","l":"6"},{"id":6131026,"n":"兽血","t":"道具","l":"6"},{"id":7000047,"n":"冤魂珠","t":"特殊","l":"5"},{"id":6052091,"n":"冥元夺命丹丹方","t":"道具","l":"5"},{"id":6052092,"n":"冥元夺命丹丹方","t":"道具","l":"5"},{"id":6052093,"n":"冥元夺命丹丹方","t":"道具","l":"5"},{"id":6052094,"n":"冥元夺命丹丹方","t":"道具","l":"5"},{"id":6052095,"n":"冥元夺命丹丹方","t":"道具","l":"5"},{"id":7000501,"n":"冥妖血晶","t":"道具","l":"6"},{"id":7000151,"n":"冥山阳刻树雕","t":"道具","l":"4"},{"id":6061281,"n":"冥王丹炉","t":"道具","l":"5"},{"id":5350005,"n":"冥种·幽","t":"材料","l":"5"},{"id":5350001,"n":"冥种·晦","t":"材料","l":"5"},{"id":5350002,"n":"冥种·沌","t":"材料","l":"5"},{"id":5350004,"n":"冥种·灼","t":"材料","l":"5"},{"id":5350003,"n":"冥种·煞","t":"材料","l":"5"},{"id":1082021,"n":"冥羽之息","t":"道具","l":"6"},{"id":5051018,"n":"冥魂之息","t":"道具","l":"6"},{"id":6051621,"n":"冰心丹丹方","t":"道具","l":"3"},{"id":5081855,"n":"冰心化灵","t":"材料","l":"4"},{"id":8104020,"n":"冰海碧云","t":"道具","l":"5"},{"id":7000167,"n":"冰芷","t":"道具","l":"5"},{"id":5081165,"n":"冰葵","t":"材料","l":"5"},{"id":8103511,"n":"冰铅","t":"道具","l":"3"},{"id":5251102,"n":"冰韵蛇骨","t":"材料","l":"2"},{"id":8103501,"n":"冰魄","t":"道具","l":"3"},{"id":6052051,"n":"冰魄丹丹方","t":"道具","l":"5"},{"id":6052052,"n":"冰魄丹丹方","t":"道具","l":"5"},{"id":6052053,"n":"冰魄丹丹方","t":"道具","l":"5"},{"id":6052054,"n":"冰魄丹丹方","t":"道具","l":"5"},{"id":6052055,"n":"冰魄丹丹方","t":"道具","l":"5"},{"id":7000162,"n":"冷焰冰硝","t":"道具","l":"5"},{"id":5221105,"n":"净魂神火","t":"材料","l":"5"},{"id":6161014,"n":"凌波瀚海","t":"特殊","l":"4"},{"id":7031014,"n":"凌波瀚海","t":"特殊","l":"4"},{"id":5211101,"n":"凝乾乳","t":"材料","l":"5"},{"id":1011965,"n":"凝神丸","t":"丹符","l":"3"},{"id":1081003,"n":"凝神叶","t":"丹符","l":"4"},{"id":5301101,"n":"凝虹宝玉","t":"材料","l":"5"},{"id":5021634,"n":"凝魂叶","t":"材料","l":"1"},{"id":5021462,"n":"凡品悟心砂","t":"材料","l":"2"},{"id":6440014,"n":"凡品沉木宝箱","t":"道具","l":"4"},{"id":5021472,"n":"凡品炼神璃","t":"材料","l":"2"},{"id":6440016,"n":"凡品玄晶宝箱","t":"道具","l":"6"},{"id":5011012,"n":"凡品矿石","t":"材料","l":"2"},{"id":6440015,"n":"凡品精金宝箱","t":"道具","l":"5"},{"id":5031012,"n":"凡品药材","t":"材料","l":"1"},{"id":7000189,"n":"凤仙宝箓","t":"丹符","l":"5"},{"id":7000187,"n":"凤仙宝箓图谱","t":"道具","l":"5"},{"id":5081135,"n":"凤凰果","t":"材料","l":"4"},{"id":5081845,"n":"凤啼血","t":"材料","l":"5"},{"id":5271101,"n":"凤缕琉琼","t":"材料","l":"1"},{"id":5081765,"n":"凤羽","t":"材料","l":"4"},{"id":5342001,"n":"凰桦金","t":"材料","l":"5"},{"id":6092040,"n":"凶卫符图谱","t":"道具","l":"5"},{"id":6201033,"n":"刑天像","t":"特殊","l":"3"},{"id":7071033,"n":"刑天像","t":"特殊","l":"3"},{"id":6381004,"n":"刑天的记忆","t":"道具","l":"6"},{"id":5041025,"n":"刑天魂珠","t":"材料","l":"5"},{"id":7000177,"n":"初阳冰芯","t":"道具","l":"5"},{"id":7000109,"n":"利锥线索","t":"道具","l":"4"},{"id":7000063,"n":"前辈亲启·君愿知","t":"道具","l":"3"},{"id":7000413,"n":"剑一的剑","t":"道具","l":"6"},{"id":5021516,"n":"剧毒之血","t":"材料","l":"4"},{"id":5021544,"n":"剧毒爪","t":"材料","l":"1"},{"id":7000072,"n":"剧毒菇","t":"丹符","l":"2"},{"id":7000603,"n":"劫灰余记","t":"道具","l":"5"},{"id":5082026,"n":"勾陈神魂","t":"材料","l":"6"},{"id":6051431,"n":"化晶丹丹方","t":"道具","l":"3"},{"id":6051511,"n":"化灵丹丹方","t":"道具","l":"4"},{"id":2823004,"n":"化生丹","t":"其他","l":"6"},{"id":6054041,"n":"化生丹丹方","t":"道具","l":"1"},{"id":6051011,"n":"化瘀丹丹方","t":"道具","l":"2"},{"id":6051551,"n":"化神丹丹方","t":"道具","l":"5"},{"id":5081996,"n":"化神之气","t":"材料","l":"6"},{"id":5082005,"n":"化神之气碎片","t":"材料","l":"5"},{"id":2022090,"n":"化神醍醐宝典(人道)","t":"道具","l":"4"},{"id":2022091,"n":"化神醍醐宝典(地道)","t":"道具","l":"5"},{"id":2022092,"n":"化神醍醐宝典(天道)","t":"道具","l":"6"},{"id":5081105,"n":"北冥摄魂","t":"材料","l":"5"},{"id":3021241,"n":"北辰冰虹","t":"装备","l":"5"},{"id":6051301,"n":"十全大补丸丹方","t":"道具","l":"3"},{"id":6051311,"n":"十精丸丹方","t":"道具","l":"2"},{"id":5031132,"n":"千叶露","t":"材料","l":"3"},{"id":2021103,"n":"千叶露药谱","t":"道具","l":"2"},{"id":5081035,"n":"千年钟乳","t":"材料","l":"5"},{"id":6052011,"n":"千毒香丹方","t":"道具","l":"5"},{"id":6052012,"n":"千毒香丹方","t":"道具","l":"5"},{"id":6052013,"n":"千毒香丹方","t":"道具","l":"5"},{"id":6052014,"n":"千毒香丹方","t":"道具","l":"5"},{"id":6052015,"n":"千毒香丹方","t":"道具","l":"5"},{"id":1011995,"n":"升元丸","t":"丹符","l":"4"},{"id":6061191,"n":"升元丹炉","t":"道具","l":"4"},{"id":6061211,"n":"升灵丹炉","t":"道具","l":"4"},{"id":6061051,"n":"升益丹炉","t":"道具","l":"2"},{"id":6171025,"n":"南荒笛","t":"特殊","l":"6"},{"id":7041016,"n":"南荒笛","t":"特殊","l":"6"},{"id":8104052,"n":"卯骨茶","t":"道具","l":"4"},{"id":7000304,"n":"印记玉牌","t":"道具","l":"5"},{"id":7000407,"n":"厉寒珊的灵签","t":"道具","l":"6"},{"id":6141013,"n":"双仪","t":"特殊","l":"3"},{"id":7011013,"n":"双仪","t":"特殊","l":"3"},{"id":7000402,"n":"双双小雕像","t":"道具","l":"6"},{"id":5031041,"n":"双桂草","t":"材料","l":"2"},{"id":2021012,"n":"双桂草药谱","t":"道具","l":"1"},{"id":8103221,"n":"古·乘黄","t":"装备","l":"6"},{"id":8103301,"n":"古·吉量","t":"装备","l":"5"},{"id":8103311,"n":"古·当康","t":"装备","l":"4"},{"id":8103321,"n":"古·矔疏","t":"装备","l":"4"},{"id":8103331,"n":"古·通碧葫芦","t":"装备","l":"4"},{"id":8103241,"n":"古·飞剑","t":"装备","l":"1"},{"id":8103251,"n":"古·飞剑","t":"装备","l":"2"},{"id":8103261,"n":"古·飞剑","t":"装备","l":"3"},{"id":8103271,"n":"古·飞剑","t":"装备","l":"4"},{"id":8103281,"n":"古·飞剑","t":"装备","l":"5"},{"id":8103291,"n":"古·飞剑","t":"装备","l":"6"},{"id":8103211,"n":"古·驺吾","t":"装备","l":"5"},{"id":8103231,"n":"古·龙鱼","t":"装备","l":"5"},{"id":7000150,"n":"古怪青年塞来的东西","t":"道具","l":"4"},{"id":8103712,"n":"古旧的判签","t":"道具","l":"5"},{"id":8103202,"n":"古朴的铭牌","t":"道具","l":"6"},{"id":7000106,"n":"古老残简","t":"道具","l":"5"},{"id":5221102,"n":"叶银幽火","t":"材料","l":"2"},{"id":1011935,"n":"合灵丸","t":"丹符","l":"4"},{"id":3021101,"n":"吉量","t":"装备","l":"5"},{"id":5031163,"n":"向天草","t":"材料","l":"4"},{"id":2021143,"n":"向天草药谱","t":"道具","l":"2"},{"id":8103612,"n":"向氏日志·幽兰","t":"道具","l":"3"},{"id":8103614,"n":"向氏日志·木偶","t":"道具","l":"3"},{"id":8103611,"n":"向氏日志·胧花","t":"道具","l":"3"},{"id":8103613,"n":"向氏日志·雪蕊","t":"道具","l":"3"},{"id":3031109,"n":"吞天碧玺","t":"装备","l":"6"},{"id":6181910,"n":"吞天碧玺炼器谱","t":"道具","l":"5"},{"id":5031626,"n":"含光苍耳草","t":"材料","l":"6"},{"id":2021616,"n":"含光苍耳草药谱","t":"道具","l":"5"},{"id":1081006,"n":"吸灵蛊","t":"丹符","l":"5"},{"id":7000201,"n":"味丹胡萝卜","t":"丹符","l":"6"},{"id":6221086,"n":"呼风唤雨图","t":"特殊","l":"6"},{"id":7091086,"n":"呼风唤雨图","t":"特殊","l":"6"},{"id":5121121,"n":"唤雷角","t":"材料","l":"5"},{"id":6051141,"n":"嗜血丹丹方","t":"道具","l":"4"},{"id":6161417,"n":"器形录（一）","t":"道具","l":"6"},{"id":6161419,"n":"器形录（三）","t":"道具","l":"6"},{"id":6161418,"n":"器形录（二）","t":"道具","l":"6"},{"id":6161420,"n":"器形录（四）","t":"道具","l":"6"},{"id":6161421,"n":"器形录（终）","t":"道具","l":"6"},{"id":3031107,"n":"噬影斗篷","t":"装备","l":"5"},{"id":6181710,"n":"噬影斗篷炼器谱","t":"道具","l":"5"},{"id":8104130,"n":"噬魂剑·凝锋","t":"道具","l":"6"},{"id":8104131,"n":"噬魂剑·幽影","t":"道具","l":"6"},{"id":8104132,"n":"噬魂剑·魂灭","t":"道具","l":"6"},{"id":5291101,"n":"噬魂石","t":"材料","l":"5"},{"id":8104141,"n":"噬魂魔晶","t":"道具","l":"6"},{"id":1011503,"n":"四品万河丹","t":"丹符","l":"3"},{"id":1011543,"n":"四品三花丹","t":"丹符","l":"3"},{"id":1011743,"n":"四品三花护心丹","t":"丹符","l":"3"},{"id":1011323,"n":"四品九天禳寿丹","t":"丹符","l":"3"},{"id":1011093,"n":"四品九转圣阳丹","t":"丹符","l":"3"},{"id":1011533,"n":"四品云中丹","t":"丹符","l":"3"},{"id":1011363,"n":"四品人参养荣丸","t":"丹符","l":"3"},{"id":3000513,"n":"四品仁善丹","t":"丹符","l":"3"},{"id":3000523,"n":"四品仁善丹","t":"丹符","l":"3"},{"id":3000533,"n":"四品仁善丹","t":"丹符","l":"3"},{"id":3000543,"n":"四品仁善丹","t":"丹符","l":"3"},{"id":3000553,"n":"四品仁善丹","t":"丹符","l":"3"},{"id":2821001,"n":"四品仙鸡","t":"道具","l":"3"},{"id":3000613,"n":"四品元阳丹","t":"丹符","l":"3"},{"id":3000623,"n":"四品元阳丹","t":"丹符","l":"3"},{"id":3000633,"n":"四品元阳丹","t":"丹符","l":"3"},{"id":3000643,"n":"四品元阳丹","t":"丹符","l":"3"},{"id":3000653,"n":"四品元阳丹","t":"丹符","l":"3"},{"id":1011563,"n":"四品六窍丹","t":"丹符","l":"3"},{"id":1011373,"n":"四品养颜丹","t":"丹符","l":"3"},{"id":3010913,"n":"四品冥元夺命丹","t":"丹符","l":"3"},{"id":3010923,"n":"四品冥元夺命丹","t":"丹符","l":"3"},{"id":3010933,"n":"四品冥元夺命丹","t":"丹符","l":"3"},{"id":3010943,"n":"四品冥元夺命丹","t":"丹符","l":"3"},{"id":3010953,"n":"四品冥元夺命丹","t":"丹符","l":"3"},{"id":1011663,"n":"四品冰心丹","t":"丹符","l":"3"},{"id":3010513,"n":"四品冰魄丹","t":"丹符","l":"3"},{"id":3010523,"n":"四品冰魄丹","t":"丹符","l":"3"},{"id":3010533,"n":"四品冰魄丹","t":"丹符","l":"3"},{"id":3010543,"n":"四品冰魄丹","t":"丹符","l":"3"},{"id":3010553,"n":"四品冰魄丹","t":"丹符","l":"3"},{"id":1051133,"n":"四品刀灵果","t":"丹符","l":"3"},{"id":1051153,"n":"四品剑灵果","t":"丹符","l":"3"},{"id":1011473,"n":"四品化晶丹","t":"丹符","l":"3"},{"id":1011553,"n":"四品化灵丹","t":"丹符","l":"3"},{"id":1011053,"n":"四品化瘀丹","t":"丹符","l":"3"},{"id":1011593,"n":"四品化神丹","t":"丹符","l":"3"},{"id":1011343,"n":"四品十全大补丸","t":"丹符","l":"3"},{"id":1011353,"n":"四品十精丸","t":"丹符","l":"3"},{"id":3010113,"n":"四品千毒香","t":"丹符","l":"3"},{"id":3010123,"n":"四品千毒香","t":"丹符","l":"3"},{"id":3010133,"n":"四品千毒香","t":"丹符","l":"3"},{"id":3010143,"n":"四品千毒香","t":"丹符","l":"3"},{"id":3010153,"n":"四品千毒香","t":"丹符","l":"3"},{"id":1011183,"n":"四品嗜血丹","t":"丹符","l":"3"},{"id":1051113,"n":"四品土灵果","t":"丹符","l":"3"},{"id":1011313,"n":"四品地仙丹","t":"丹符","l":"3"},{"id":1011493,"n":"四品地坤丹","t":"丹符","l":"3"},{"id":1011113,"n":"四品培元丹","t":"丹符","l":"3"},{"id":1011213,"n":"四品塑骨丹","t":"丹符","l":"3"},{"id":1011283,"n":"四品壮元丹","t":"丹符","l":"3"},{"id":1011383,"n":"四品复容丹","t":"丹符","l":"3"},{"id":1011133,"n":"四品复灵丹","t":"丹符","l":"3"},{"id":1011073,"n":"四品复生丹","t":"丹符","l":"3"},{"id":1011713,"n":"四品大还丹","t":"丹符","l":"3"},{"id":1011483,"n":"四品天乾丹","t":"丹符","l":"3"},{"id":1011613,"n":"四品天化丹","t":"丹符","l":"3"},{"id":3010213,"n":"四品天罡丸","t":"丹符","l":"3"},{"id":3010223,"n":"四品天罡丸","t":"丹符","l":"3"},{"id":3010233,"n":"四品天罡丸","t":"丹符","l":"3"},{"id":3010243,"n":"四品天罡丸","t":"丹符","l":"3"},{"id":3010253,"n":"四品天罡丸","t":"丹符","l":"3"},{"id":1011753,"n":"四品太玄复明丹","t":"丹符","l":"3"},{"id":1011233,"n":"四品子午丹","t":"丹符","l":"3"},{"id":3010613,"n":"四品幻心魔香","t":"丹符","l":"3"},{"id":3010623,"n":"四品幻心魔香","t":"丹符","l":"3"},{"id":3010633,"n":"四品幻心魔香","t":"丹符","l":"3"},{"id":3010643,"n":"四品幻心魔香","t":"丹符","l":"3"},{"id":3010653,"n":"四品幻心魔香","t":"丹符","l":"3"},{"id":1011153,"n":"四品幽冥饮魄丹","t":"丹符","l":"3"},{"id":1011143,"n":"四品广陵丹","t":"丹符","l":"3"},{"id":1011273,"n":"四品延寿丹","t":"丹符","l":"3"},{"id":1011403,"n":"四品开阳丹","t":"丹符","l":"3"},{"id":1011603,"n":"四品悟道丹","t":"丹符","l":"3"},{"id":3000213,"n":"四品情花散","t":"丹符","l":"3"},{"id":3000223,"n":"四品情花散","t":"丹符","l":"3"},{"id":3000233,"n":"四品情花散","t":"丹符","l":"3"},{"id":3000243,"n":"四品情花散","t":"丹符","l":"3"},{"id":3000253,"n":"四品情花散","t":"丹符","l":"3"},{"id":1051163,"n":"四品拳灵果","t":"丹符","l":"3"},{"id":1051183,"n":"四品指灵果","t":"丹符","l":"3"},{"id":1051173,"n":"四品掌灵果","t":"丹符","l":"3"},{"id":1011693,"n":"四品无相丹","t":"丹符","l":"3"},{"id":1011683,"n":"四品星罗丹","t":"丹符","l":"3"},{"id":1051123,"n":"四品木灵果","t":"丹符","l":"3"},{"id":1051143,"n":"四品枪灵果","t":"丹符","l":"3"},{"id":1021013,"n":"四品毒雾丹","t":"丹符","l":"3"},{"id":1051083,"n":"四品水灵果","t":"丹符","l":"3"},{"id":1011063,"n":"四品活血丹","t":"丹符","l":"3"},{"id":1011253,"n":"四品浑天丹","t":"丹符","l":"3"},{"id":3000713,"n":"四品浩气丹","t":"丹符","l":"3"},{"id":3000723,"n":"四品浩气丹","t":"丹符","l":"3"},{"id":3000733,"n":"四品浩气丹","t":"丹符","l":"3"},{"id":3000743,"n":"四品浩气丹","t":"丹符","l":"3"},{"id":3000753,"n":"四品浩气丹","t":"丹符","l":"3"},{"id":3000113,"n":"四品淬肠百虫膏","t":"丹符","l":"3"},{"id":3000123,"n":"四品淬肠百虫膏","t":"丹符","l":"3"},{"id":3000133,"n":"四品淬肠百虫膏","t":"丹符","l":"3"},{"id":3000143,"n":"四品淬肠百虫膏","t":"丹符","l":"3"},{"id":3000153,"n":"四品淬肠百虫膏","t":"丹符","l":"3"},{"id":5031033,"n":"四品混合药材","t":"材料","l":"3"},{"id":1011733,"n":"四品清蕴丹","t":"丹符","l":"3"},{"id":1051073,"n":"四品火灵果","t":"丹符","l":"3"},{"id":6041013,"n":"四品灵酒","t":"道具","l":"3"},{"id":1011413,"n":"四品炼体丹","t":"丹符","l":"3"},{"id":1011433,"n":"四品炼神丹","t":"丹符","l":"3"},{"id":1011453,"n":"四品炼魂丹","t":"丹符","l":"3"},{"id":1011123,"n":"四品玄元丹","t":"丹符","l":"3"},{"id":1011523,"n":"四品玄微丹","t":"丹符","l":"3"},{"id":1011223,"n":"四品玉琼丹","t":"丹符","l":"3"},{"id":1011393,"n":"四品琉璃驻颜丹","t":"丹符","l":"3"},{"id":1011703,"n":"四品生骨丹","t":"丹符","l":"3"},{"id":1011633,"n":"四品登仙丹","t":"丹符","l":"3"},{"id":1011263,"n":"四品真武塑体丹","t":"丹符","l":"3"},{"id":1011573,"n":"四品破茧丹","t":"丹符","l":"3"},{"id":1031033,"n":"四品神行丹","t":"丹符","l":"3"},{"id":1031023,"n":"四品移星丹","t":"丹符","l":"3"},{"id":1011463,"n":"四品筑基丹","t":"丹符","l":"3"},{"id":1011583,"n":"四品结婴丹","t":"丹符","l":"3"},{"id":1011623,"n":"四品羽化丹","t":"丹符","l":"3"},{"id":1011103,"n":"四品聚气丹","t":"丹符","l":"3"},{"id":3010313,"n":"四品聚气丹","t":"丹符","l":"3"},{"id":3010323,"n":"四品聚气丹","t":"丹符","l":"3"},{"id":3010333,"n":"四品聚气丹","t":"丹符","l":"3"},{"id":3010343,"n":"四品聚气丹","t":"丹符","l":"3"},{"id":3010353,"n":"四品聚气丹","t":"丹符","l":"3"},{"id":1011513,"n":"四品聚灵丹","t":"丹符","l":"3"},{"id":1011303,"n":"四品茯苓丹","t":"丹符","l":"3"},{"id":1011163,"n":"四品蓄力丹","t":"丹符","l":"3"},{"id":1011443,"n":"四品蕴魂丹","t":"丹符","l":"3"},{"id":1011243,"n":"四品蜕骨丹","t":"丹符","l":"3"},{"id":1011423,"n":"四品融灵丹","t":"丹符","l":"3"},{"id":1011083,"n":"四品融血丹","t":"丹符","l":"3"},{"id":1011203,"n":"四品血煞破阳丹","t":"丹符","l":"3"},{"id":3010413,"n":"四品血阳丹","t":"丹符","l":"3"},{"id":3010423,"n":"四品血阳丹","t":"丹符","l":"3"},{"id":3010433,"n":"四品血阳丹","t":"丹符","l":"3"},{"id":3010443,"n":"四品血阳丹","t":"丹符","l":"3"},{"id":3010453,"n":"四品血阳丹","t":"丹符","l":"3"},{"id":1011013,"n":"四品补元丹","t":"丹符","l":"3"},{"id":1011293,"n":"四品补天丹","t":"丹符","l":"3"},{"id":1011043,"n":"四品补气丹","t":"丹符","l":"3"},{"id":1011173,"n":"四品赤阳丹","t":"丹符","l":"3"},{"id":3000913,"n":"四品逆脉丹","t":"丹符","l":"3"},{"id":3000923,"n":"四品逆脉丹","t":"丹符","l":"3"},{"id":3000933,"n":"四品逆脉丹","t":"丹符","l":"3"},{"id":3000943,"n":"四品逆脉丹","t":"丹符","l":"3"},{"id":3000953,"n":"四品逆脉丹","t":"丹符","l":"3"},{"id":6291013,"n":"四品道心果","t":"丹符","l":"3"},{"id":3000813,"n":"四品邪元丹","t":"丹符","l":"3"},{"id":3000823,"n":"四品邪元丹","t":"丹符","l":"3"},{"id":3000833,"n":"四品邪元丹","t":"丹符","l":"3"},{"id":3000843,"n":"四品邪元丹","t":"丹符","l":"3"},{"id":3000853,"n":"四品邪元丹","t":"丹符","l":"3"},{"id":3000313,"n":"四品雪上一枝梅","t":"丹符","l":"3"},{"id":3000323,"n":"四品雪上一枝梅","t":"丹符","l":"3"},{"id":3000333,"n":"四品雪上一枝梅","t":"丹符","l":"3"},{"id":3000343,"n":"四品雪上一枝梅","t":"丹符","l":"3"},{"id":3000353,"n":"四品雪上一枝梅","t":"丹符","l":"3"},{"id":1051093,"n":"四品雷灵果","t":"丹符","l":"3"},{"id":1011673,"n":"四品青龙丹","t":"丹符","l":"3"},{"id":1051103,"n":"四品风灵果","t":"丹符","l":"3"},{"id":1031013,"n":"四品飞云丹","t":"丹符","l":"3"},{"id":3010713,"n":"四品魔焰灼腚珠","t":"丹符","l":"3"},{"id":3010723,"n":"四品魔焰灼腚珠","t":"丹符","l":"3"},{"id":3010733,"n":"四品魔焰灼腚珠","t":"丹符","l":"3"},{"id":3010743,"n":"四品魔焰灼腚珠","t":"丹符","l":"3"},{"id":3010753,"n":"四品魔焰灼腚珠","t":"丹符","l":"3"},{"id":3000413,"n":"四品魔障丹","t":"丹符","l":"3"},{"id":3000423,"n":"四品魔障丹","t":"丹符","l":"3"},{"id":3000433,"n":"四品魔障丹","t":"丹符","l":"3"},{"id":3000443,"n":"四品魔障丹","t":"丹符","l":"3"},{"id":3000453,"n":"四品魔障丹","t":"丹符","l":"3"},{"id":3010813,"n":"四品鸩雨丹","t":"丹符","l":"3"},{"id":3010823,"n":"四品鸩雨丹","t":"丹符","l":"3"},{"id":3010833,"n":"四品鸩雨丹","t":"丹符","l":"3"},{"id":3010843,"n":"四品鸩雨丹","t":"丹符","l":"3"},{"id":3010853,"n":"四品鸩雨丹","t":"丹符","l":"3"},{"id":1011643,"n":"四品鸿蒙丹","t":"丹符","l":"3"},{"id":1011333,"n":"四品黄精丸","t":"丹符","l":"3"},{"id":1011653,"n":"四品黄龙丹","t":"丹符","l":"3"},{"id":1011193,"n":"四品龙力丹","t":"丹符","l":"3"},{"id":1011985,"n":"回元丸","t":"丹符","l":"3"},{"id":1041011,"n":"回元露","t":"丹符","l":"1"},{"id":1041012,"n":"回元露","t":"丹符","l":"2"},{"id":1041013,"n":"回元露","t":"丹符","l":"3"},{"id":1041014,"n":"回元露","t":"丹符","l":"4"},{"id":1041015,"n":"回元露","t":"丹符","l":"5"},{"id":1041016,"n":"回元露","t":"丹符","l":"6"},{"id":1041031,"n":"回气露","t":"丹符","l":"1"},{"id":1041032,"n":"回气露","t":"丹符","l":"2"},{"id":1041033,"n":"回气露","t":"丹符","l":"3"},{"id":1041034,"n":"回气露","t":"丹符","l":"4"},{"id":1041035,"n":"回气露","t":"丹符","l":"5"},{"id":1041036,"n":"回气露","t":"丹符","l":"6"},{"id":1041021,"n":"回灵露","t":"丹符","l":"1"},{"id":1041022,"n":"回灵露","t":"丹符","l":"2"},{"id":1041023,"n":"回灵露","t":"丹符","l":"3"},{"id":1041024,"n":"回灵露","t":"丹符","l":"4"},{"id":1041025,"n":"回灵露","t":"丹符","l":"5"},{"id":1041026,"n":"回灵露","t":"丹符","l":"6"},{"id":5031335,"n":"固元凤仙","t":"材料","l":"4"},{"id":2021334,"n":"固元凤仙药谱","t":"道具","l":"3"},{"id":5031264,"n":"固本肉苁蓉","t":"材料","l":"4"},{"id":2021254,"n":"固本肉苁蓉药谱","t":"道具","l":"3"},{"id":5081935,"n":"土之本源","t":"材料","l":"6"},{"id":5031884,"n":"土灵斗气","t":"材料","l":"4"},{"id":5031885,"n":"土灵斗气","t":"材料","l":"5"},{"id":5031886,"n":"土灵斗气","t":"材料","l":"6"},{"id":5071175,"n":"土灵斗气碎片","t":"材料","l":"1"},{"id":5031944,"n":"土灵斗珠","t":"材料","l":"4"},{"id":5031945,"n":"土灵斗珠","t":"材料","l":"5"},{"id":5031946,"n":"土灵斗珠","t":"材料","l":"6"},{"id":5071235,"n":"土灵斗珠碎片","t":"材料","l":"1"},{"id":1051056,"n":"土灵果","t":"丹符","l":"6"},{"id":5031764,"n":"土灵气","t":"材料","l":"4"},{"id":5031765,"n":"土灵气","t":"材料","l":"5"},{"id":5031766,"n":"土灵气","t":"材料","l":"6"},{"id":5071055,"n":"土灵气碎片","t":"材料","l":"1"},{"id":5031824,"n":"土灵珠","t":"材料","l":"4"},{"id":5031825,"n":"土灵珠","t":"材料","l":"5"},{"id":5031826,"n":"土灵珠","t":"材料","l":"6"},{"id":5071115,"n":"土灵珠碎片","t":"材料","l":"1"},{"id":5031183,"n":"土茯苓","t":"材料","l":"3"},{"id":2021163,"n":"土茯苓药谱","t":"道具","l":"2"},{"id":5031254,"n":"土银花","t":"材料","l":"4"},{"id":2021244,"n":"土银花药谱","t":"道具","l":"3"},{"id":5021466,"n":"圣品悟心砂","t":"材料","l":"4"},{"id":5021476,"n":"圣品炼神璃","t":"材料","l":"4"},{"id":5021764,"n":"圣品炼魂玉","t":"材料","l":"6"},{"id":6061321,"n":"圣玉丹炉","t":"道具","l":"5"},{"id":8103421,"n":"圣阳羽毛","t":"装备","l":"5"},{"id":5031446,"n":"圣阳远志","t":"材料","l":"5"},{"id":2021445,"n":"圣阳远志药谱","t":"道具","l":"4"},{"id":6051271,"n":"地仙丹丹方","t":"道具","l":"5"},{"id":6061351,"n":"地仙丹炉","t":"道具","l":"6"},{"id":6051451,"n":"地坤丹丹方","t":"道具","l":"2"},{"id":5081215,"n":"地心灵髓","t":"材料","l":"4"},{"id":5261103,"n":"地心熔石","t":"材料","l":"3"},{"id":6171103,"n":"地心熔石鉴识","t":"道具","l":"3"},{"id":5081275,"n":"地火石","t":"材料","l":"5"},{"id":1041131,"n":"地罗花","t":"丹符","l":"6"},{"id":1041132,"n":"地罗花","t":"丹符","l":"6"},{"id":1041133,"n":"地罗花","t":"丹符","l":"6"},{"id":1041134,"n":"地罗花","t":"丹符","l":"6"},{"id":1041135,"n":"地罗花","t":"丹符","l":"6"},{"id":1041136,"n":"地罗花","t":"丹符","l":"6"},{"id":1041137,"n":"地罗花","t":"丹符","l":"6"},{"id":1041138,"n":"地罗花","t":"丹符","l":"6"},{"id":1041139,"n":"地罗花","t":"丹符","l":"6"},{"id":1041140,"n":"地罗花","t":"丹符","l":"6"},{"id":1041141,"n":"地罗花","t":"丹符","l":"6"},{"id":1041142,"n":"地罗花","t":"丹符","l":"6"},{"id":1041143,"n":"地罗花","t":"丹符","l":"6"},{"id":1041144,"n":"地罗花","t":"丹符","l":"6"},{"id":1041145,"n":"地罗花","t":"丹符","l":"6"},{"id":5081245,"n":"地脉龙晶","t":"材料","l":"4"},{"id":5031974,"n":"地道之气","t":"材料","l":"4"},{"id":5031975,"n":"地道之气","t":"材料","l":"5"},{"id":5031976,"n":"地道之气","t":"材料","l":"6"},{"id":5071265,"n":"地道之气碎片","t":"材料","l":"1"},{"id":5021244,"n":"坚兽骨","t":"材料","l":"1"},{"id":3011021,"n":"坚岩戒","t":"装备","l":"5"},{"id":5021294,"n":"坚木","t":"材料","l":"1"},{"id":6061181,"n":"坚核丹炉","t":"道具","l":"4"},{"id":10041,"n":"城主令","t":"货币资源","l":"1"},{"id":6051071,"n":"培元丹丹方","t":"道具","l":"2"},{"id":1012005,"n":"培魂丸","t":"丹符","l":"3"},{"id":6051171,"n":"塑骨丹丹方","t":"道具","l":"2"},{"id":6061081,"n":"增灵丹炉","t":"道具","l":"3"},{"id":6061071,"n":"增益丹炉","t":"道具","l":"3"},{"id":6051241,"n":"壮元丹丹方","t":"道具","l":"2"},{"id":2823001,"n":"壶妖修为丹","t":"其他","l":"6"},{"id":6054011,"n":"壶妖修为丹丹方","t":"道具","l":"1"},{"id":2823002,"n":"壶妖境界丹","t":"其他","l":"6"},{"id":6054021,"n":"壶妖境界丹丹方","t":"道具","l":"1"},{"id":2823003,"n":"壶妖真气","t":"其他","l":"6"},{"id":6054031,"n":"壶妖真气丹丹方","t":"道具","l":"1"},{"id":6061061,"n":"复元丹炉","t":"道具","l":"2"},{"id":6051341,"n":"复容丹丹方","t":"道具","l":"4"},{"id":6051091,"n":"复灵丹丹方","t":"道具","l":"4"},{"id":6051031,"n":"复生丹丹方","t":"道具","l":"4"},{"id":5031526,"n":"复盆麦门冬","t":"材料","l":"6"},{"id":2021516,"n":"复盆麦门冬药谱","t":"道具","l":"5"},{"id":6061031,"n":"复益丹炉","t":"道具","l":"2"},{"id":6231034,"n":"夔骨槌","t":"特殊","l":"6"},{"id":7101016,"n":"夔骨槌","t":"特殊","l":"6"},{"id":6201045,"n":"夔龙壶","t":"特殊","l":"5"},{"id":7071045,"n":"夔龙壶","t":"特殊","l":"5"},{"id":5081075,"n":"夕颜","t":"材料","l":"6"},{"id":5281101,"n":"夜泉灼精","t":"材料","l":"1"},{"id":7000708,"n":"大冶台地图","t":"道具","l":"4"},{"id":7000068,"n":"大力菇","t":"丹符","l":"2"},{"id":5081395,"n":"大罗叶","t":"材料","l":"4"},{"id":5031102,"n":"大蓟根茎","t":"材料","l":"2"},{"id":2021082,"n":"大蓟根茎药谱","t":"道具","l":"1"},{"id":6051671,"n":"大还丹丹方","t":"道具","l":"3"},{"id":5081735,"n":"天一真水","t":"材料","l":"4"},{"id":6051441,"n":"天乾丹丹方","t":"道具","l":"3"},{"id":5261105,"n":"天元玄石","t":"材料","l":"5"},{"id":6171105,"n":"天元玄石鉴识","t":"道具","l":"5"},{"id":5081125,"n":"天元茯苓","t":"材料","l":"4"},{"id":5031576,"n":"天元风灵花","t":"材料","l":"6"},{"id":2021566,"n":"天元风灵花药谱","t":"道具","l":"5"},{"id":5031616,"n":"天光七叶莲","t":"材料","l":"6"},{"id":2021606,"n":"天光七叶莲药谱","t":"道具","l":"5"},{"id":7000022,"n":"天剑石","t":"特殊","l":"6"},{"id":6051571,"n":"天化丹丹方","t":"道具","l":"5"},{"id":6061391,"n":"天命丹炉","t":"道具","l":"6"},{"id":5241105,"n":"天外陨星","t":"材料","l":"5"},{"id":6091081,"n":"天宝真人的小纸条","t":"道具","l":"6"},{"id":8103607,"n":"天宫寰宇图","t":"书籍","l":"3"},{"id":5031234,"n":"天山雪莲","t":"材料","l":"4"},{"id":2021224,"n":"天山雪莲药谱","t":"道具","l":"3"},{"id":7000703,"n":"天年再造丹","t":"道具","l":"5"},{"id":5081565,"n":"天府玉莲","t":"材料","l":"5"},{"id":5031996,"n":"天桂枝","t":"材料","l":"6"},{"id":5081535,"n":"天桂枝","t":"材料","l":"6"},{"id":5081235,"n":"天焱真火","t":"材料","l":"4"},{"id":6141014,"n":"天玑","t":"特殊","l":"4"},{"id":7011014,"n":"天玑","t":"特殊","l":"4"},{"id":7000175,"n":"天目","t":"道具","l":"5"},{"id":6061341,"n":"天神丹炉","t":"道具","l":"6"},{"id":700204,"n":"天级幻灵锅","t":"道具","l":"6"},{"id":6052021,"n":"天罡丸丹方","t":"道具","l":"5"},{"id":6052022,"n":"天罡丸丹方","t":"道具","l":"5"},{"id":6052023,"n":"天罡丸丹方","t":"道具","l":"5"},{"id":6052024,"n":"天罡丸丹方","t":"道具","l":"5"},{"id":6052025,"n":"天罡丸丹方","t":"道具","l":"5"},{"id":6191024,"n":"天荒钟","t":"特殊","l":"5"},{"id":7061015,"n":"天荒钟","t":"特殊","l":"5"},{"id":5031506,"n":"天葵鸟尾草","t":"材料","l":"5"},{"id":2021505,"n":"天葵鸟尾草药谱","t":"道具","l":"4"},{"id":6061301,"n":"天计丹炉","t":"道具","l":"5"},{"id":6061381,"n":"天道丹炉","t":"道具","l":"6"},{"id":5031964,"n":"天道之气","t":"材料","l":"4"},{"id":5031965,"n":"天道之气","t":"材料","l":"5"},{"id":5031966,"n":"天道之气","t":"材料","l":"6"},{"id":5071255,"n":"天道之气碎片","t":"材料","l":"1"},{"id":5251101,"n":"天金鹊骨","t":"材料","l":"1"},{"id":6141012,"n":"天阴","t":"特殊","l":"2"},{"id":7011012,"n":"天阴","t":"特殊","l":"2"},{"id":5111301,"n":"天青水玉","t":"材料","l":"5"},{"id":5081895,"n":"天饮枝","t":"材料","l":"4"},{"id":5081925,"n":"天魂玉","t":"材料","l":"4"},{"id":5281105,"n":"天魂血精","t":"材料","l":"5"},{"id":6171305,"n":"天魂血精鉴识","t":"道具","l":"5"},{"id":2011072,"n":"天魂鬼契（一）","t":"道具","l":"2"},{"id":2011074,"n":"天魂鬼契（三）","t":"道具","l":"4"},{"id":2011073,"n":"天魂鬼契（二）","t":"道具","l":"3"},{"id":2011075,"n":"天魂鬼契（四）","t":"道具","l":"5"},{"id":2011076,"n":"天魂鬼契（终）","t":"道具","l":"6"},{"id":5081725,"n":"太乙真金","t":"材料","l":"5"},{"id":5082205,"n":"太初仙璃","t":"材料","l":"6"},{"id":2022071,"n":"太古残卷","t":"道具","l":"6"},{"id":6161035,"n":"太古遗音","t":"特殊","l":"6"},{"id":7031026,"n":"太古遗音","t":"特殊","l":"6"},{"id":5082225,"n":"太始仙璃","t":"材料","l":"6"},{"id":6051711,"n":"太玄复明丹丹方","t":"道具","l":"5"},{"id":5031112,"n":"太玄松茸","t":"材料","l":"2"},{"id":2021092,"n":"太玄松茸药谱","t":"道具","l":"2"},{"id":5082215,"n":"太素仙璃","t":"材料","l":"6"},{"id":6061361,"n":"太虚丹炉","t":"道具","l":"6"},{"id":5081325,"n":"太阴真火","t":"材料","l":"4"},{"id":5021726,"n":"奇怪的蘑菇","t":"材料","l":"6"},{"id":7000171,"n":"奇特木牌","t":"道具","l":"5"},{"id":5021114,"n":"妖兽内丹","t":"材料","l":"1"},{"id":5021534,"n":"妖兽的坚骨","t":"材料","l":"1"},{"id":5251001,"n":"妖灵血晶","t":"材料","l":"5"},{"id":5081265,"n":"妖血石","t":"材料","l":"5"},{"id":5031061,"n":"姜黄","t":"材料","l":"2"},{"id":2021032,"n":"姜黄药谱","t":"道具","l":"1"},{"id":6051191,"n":"子午丹丹方","t":"道具","l":"3"},{"id":6071014,"n":"宗门推荐信","t":"道具","l":"4"},{"id":10011,"n":"宗门贡献","t":"货币资源","l":"1"},{"id":1082001,"n":"宗门通行令","t":"道具","l":"6"},{"id":7000004,"n":"宗门高级心法","t":"书籍","l":"5"},{"id":3011031,"n":"定岳戒","t":"装备","l":"5"},{"id":7000155,"n":"定岳旗","t":"道具","l":"6"},{"id":2011042,"n":"定岳（一）","t":"道具","l":"2"},{"id":2011044,"n":"定岳（三）","t":"道具","l":"4"},{"id":2011043,"n":"定岳（二）","t":"道具","l":"3"},{"id":2011045,"n":"定岳（四）","t":"道具","l":"5"},{"id":2011046,"n":"定岳（终）","t":"道具","l":"6"},{"id":8103741,"n":"宝瓶","t":"道具","l":"5"},{"id":7000016,"n":"寄宿着灵魂的玲珑魂灯","t":"特殊","l":"6"},{"id":7000064,"n":"密函","t":"道具","l":"6"},{"id":8103710,"n":"寒元安息香","t":"道具","l":"5"},{"id":7000070,"n":"寒冰菇","t":"丹符","l":"2"},{"id":5031223,"n":"寒天龙葵","t":"材料","l":"3"},{"id":2021203,"n":"寒天龙葵药谱","t":"道具","l":"2"},{"id":6171015,"n":"寒月冰魄","t":"特殊","l":"5"},{"id":7041015,"n":"寒月冰魄","t":"特殊","l":"5"},{"id":7000318,"n":"寒珊的小纸条","t":"道具","l":"6"},{"id":8103203,"n":"寒萃碧芯","t":"道具","l":"6"},{"id":2011012,"n":"寻风（一）","t":"道具","l":"2"},{"id":2011014,"n":"寻风（三）","t":"道具","l":"4"},{"id":2011013,"n":"寻风（二）","t":"道具","l":"3"},{"id":2011015,"n":"寻风（四）","t":"道具","l":"5"},{"id":2011016,"n":"寻风（终）","t":"道具","l":"6"},{"id":6083020,"n":"封锁符","t":"丹符","l":"5"},{"id":6093020,"n":"封锁符图谱","t":"道具","l":"5"},{"id":5021304,"n":"尖牙","t":"材料","l":"1"},{"id":5021284,"n":"尖锐的兽爪","t":"材料","l":"1"},{"id":3011101,"n":"尘星戒","t":"装备","l":"5"},{"id":5031142,"n":"山参","t":"材料","l":"3"},{"id":2021113,"n":"山参药谱","t":"道具","l":"2"},{"id":7000184,"n":"山海木雕","t":"道具","l":"5"},{"id":6221066,"n":"山鬼图","t":"特殊","l":"6"},{"id":7091066,"n":"山鬼图","t":"特殊","l":"6"},{"id":7000185,"n":"岁时宝匣之一","t":"道具","l":"5"},{"id":7000186,"n":"岁时宝匣之二","t":"道具","l":"5"},{"id":5021644,"n":"岩之心","t":"材料","l":"1"},{"id":6061271,"n":"岩核丹炉","t":"道具","l":"5"},{"id":1081007,"n":"崩山岩","t":"丹符","l":"6"},{"id":7000041,"n":"巨猿血","t":"丹符","l":"5"},{"id":6221023,"n":"巫祝","t":"特殊","l":"3"},{"id":7091023,"n":"巫祝","t":"特殊","l":"3"},{"id":2011032,"n":"巽风（一）","t":"道具","l":"2"},{"id":2011034,"n":"巽风（三）","t":"道具","l":"4"},{"id":2011033,"n":"巽风（二）","t":"道具","l":"3"},{"id":2011035,"n":"巽风（四）","t":"道具","l":"5"},{"id":2011036,"n":"巽风（终）","t":"道具","l":"6"},{"id":7000156,"n":"师弟炼制的丹药","t":"丹符","l":"4"},{"id":7000157,"n":"师弟炼制的丹药","t":"丹符","l":"4"},{"id":7000404,"n":"帝江之印","t":"道具","l":"6"},{"id":5081905,"n":"帝落花","t":"材料","l":"4"},{"id":8103206,"n":"带着泪迹的留书","t":"道具","l":"5"},{"id":5021085,"n":"干","t":"材料","l":"1"},{"id":5111302,"n":"幻彩水玉","t":"材料","l":"5"},{"id":7000074,"n":"幻影菇","t":"丹符","l":"2"},{"id":6052061,"n":"幻心魔香丹方","t":"道具","l":"5"},{"id":6052062,"n":"幻心魔香丹方","t":"道具","l":"5"},{"id":6052063,"n":"幻心魔香丹方","t":"道具","l":"5"},{"id":6052064,"n":"幻心魔香丹方","t":"道具","l":"5"},{"id":6052065,"n":"幻心魔香丹方","t":"道具","l":"5"},{"id":6061221,"n":"幻星丹炉","t":"道具","l":"4"},{"id":700203,"n":"幻灵锅","t":"道具","l":"6"},{"id":6321076,"n":"幻风石","t":"道具","l":"4"},{"id":6082046,"n":"幽·凶卫符","t":"丹符","l":"5"},{"id":6082056,"n":"幽·拘灵符","t":"丹符","l":"5"},{"id":6082036,"n":"幽·灵盾符","t":"丹符","l":"5"},{"id":6082026,"n":"幽·迅雷符","t":"丹符","l":"5"},{"id":2022061,"n":"幽兰迷香","t":"道具","l":"6"},{"id":2830717,"n":"幽冥幻方","t":"道具","l":"6"},{"id":5031152,"n":"幽冥草","t":"材料","l":"5"},{"id":2021123,"n":"幽冥草药谱","t":"道具","l":"4"},{"id":6051111,"n":"幽冥饮魄丹丹方","t":"道具","l":"6"},{"id":3011481,"n":"幽凝摘星戒","t":"装备","l":"6"},{"id":3011441,"n":"幽凝炎瞳戒","t":"装备","l":"6"},{"id":3011501,"n":"幽凝遮天戒","t":"装备","l":"6"},{"id":3011461,"n":"幽凝闪虹戒","t":"装备","l":"6"},{"id":5301106,"n":"幽桂蜜胶","t":"材料","l":"5"},{"id":6151012,"n":"幽泉","t":"特殊","l":"2"},{"id":7021012,"n":"幽泉","t":"特殊","l":"2"},{"id":7000163,"n":"幽窟地理图","t":"道具","l":"5"},{"id":5081675,"n":"幽蓝灵光藻","t":"材料","l":"4"},{"id":5231002,"n":"幽魂檀","t":"材料","l":"4"},{"id":7000005,"n":"幽魂驺吾","t":"装备","l":"5"},{"id":7000006,"n":"幽魂驺吾","t":"装备","l":"5"},{"id":7000007,"n":"幽魂驺吾","t":"装备","l":"5"},{"id":7000008,"n":"幽魂驺吾","t":"装备","l":"5"},{"id":7000009,"n":"幽魂驺吾","t":"装备","l":"5"},{"id":7000010,"n":"幽魂驺吾","t":"装备","l":"5"},{"id":7000011,"n":"幽魂驺吾","t":"装备","l":"5"},{"id":7000012,"n":"幽魂驺吾","t":"装备","l":"5"},{"id":7000013,"n":"幽魂驺吾","t":"装备","l":"5"},{"id":7000014,"n":"幽魂驺吾","t":"装备","l":"5"},{"id":6051101,"n":"广陵丹丹方","t":"道具","l":"5"},{"id":6051231,"n":"延寿丹丹方","t":"道具","l":"2"},{"id":5021384,"n":"开天重斧","t":"材料","l":"1"},{"id":5021554,"n":"开裂的枪刃","t":"材料","l":"2"},{"id":6051361,"n":"开阳丹丹方","t":"道具","l":"3"},{"id":6231024,"n":"异兽牙链","t":"特殊","l":"5"},{"id":7101015,"n":"异兽牙链","t":"特殊","l":"5"},{"id":5021374,"n":"异形骨","t":"材料","l":"1"},{"id":6181025,"n":"弄玉箫","t":"特殊","l":"6"},{"id":7051016,"n":"弄玉箫","t":"特殊","l":"6"},{"id":5121111,"n":"引群号","t":"材料","l":"5"},{"id":7000048,"n":"引魂灯","t":"特殊","l":"5"},{"id":5051016,"n":"引魂珠","t":"道具","l":"6"},{"id":5081345,"n":"弱水","t":"材料","l":"5"},{"id":3021111,"n":"当康","t":"装备","l":"4"},{"id":1081018,"n":"当康号角","t":"丹符","l":"5"},{"id":3021226,"n":"当扈","t":"装备","l":"6"},{"id":8104208,"n":"彩色莲子","t":"道具","l":"6"},{"id":8103571,"n":"彩虹宝珠","t":"道具","l":"5"},{"id":7000021,"n":"御鬼幡","t":"特殊","l":"6"},{"id":7000069,"n":"微型菇","t":"丹符","l":"2"},{"id":5081705,"n":"忘忧草","t":"材料","l":"5"},{"id":5081285,"n":"悟心珠","t":"材料","l":"5"},{"id":6051561,"n":"悟道丹丹方","t":"道具","l":"5"},{"id":6053021,"n":"情花散丹方","t":"道具","l":"5"},{"id":6053022,"n":"情花散丹方","t":"道具","l":"5"},{"id":6053023,"n":"情花散丹方","t":"道具","l":"5"},{"id":6053024,"n":"情花散丹方","t":"道具","l":"5"},{"id":6053025,"n":"情花散丹方","t":"道具","l":"5"},{"id":6061331,"n":"慧悟丹炉","t":"道具","l":"5"},{"id":7000315,"n":"战功","t":"货币资源","l":"1"},{"id":5021095,"n":"戚","t":"材料","l":"1"},{"id":8104080,"n":"手写文书","t":"道具","l":"3"},{"id":7000172,"n":"扶桑枝余屑","t":"道具","l":"5"},{"id":7000152,"n":"扶桑枝碎屑","t":"道具","l":"4"},{"id":6121016,"n":"扶桑树枝","t":"道具","l":"6"},{"id":7000702,"n":"拂霜石","t":"道具","l":"5"},{"id":6092050,"n":"拘灵符图谱","t":"道具","l":"5"},{"id":7000015,"n":"招魂幡","t":"特殊","l":"6"},{"id":8103720,"n":"损坏的木质造物","t":"道具","l":"5"},{"id":3011381,"n":"摘星戒","t":"装备","l":"5"},{"id":8103615,"n":"敖瑶花笺·挚友","t":"道具","l":"4"},{"id":5021506,"n":"散发妖气的铁片","t":"材料","l":"1"},{"id":5031636,"n":"斜阳夜关门","t":"材料","l":"6"},{"id":2021626,"n":"斜阳夜关门药谱","t":"道具","l":"5"},{"id":3031102,"n":"斩雷晶锤","t":"装备","l":"5"},{"id":6181210,"n":"斩雷晶锤炼器谱","t":"道具","l":"5"},{"id":5021254,"n":"断刃","t":"材料","l":"2"},{"id":3021141,"n":"旋龟","t":"装备","l":"1"},{"id":6051651,"n":"无相丹丹方","t":"道具","l":"6"},{"id":5031415,"n":"无踪箭头风","t":"材料","l":"5"},{"id":2021405,"n":"无踪箭头风药谱","t":"道具","l":"4"},{"id":5081475,"n":"日月宝葫","t":"材料","l":"5"},{"id":2831212,"n":"日月明环","t":"道具","l":"6"},{"id":5311401,"n":"日精露","t":"材料","l":"4"},{"id":5321401,"n":"日蕴珠","t":"材料","l":"6"},{"id":5081645,"n":"日辉炎魄","t":"材料","l":"4"},{"id":6371026,"n":"旸鼎石","t":"道具","l":"6"},{"id":6121046,"n":"昆仑神木","t":"道具","l":"6"},{"id":5081825,"n":"明光神叶","t":"材料","l":"5"},{"id":6061021,"n":"明悟丹炉","t":"道具","l":"2"},{"id":6082042,"n":"星·凶卫符","t":"丹符","l":"3"},{"id":6082052,"n":"星·拘灵符","t":"丹符","l":"3"},{"id":6082032,"n":"星·灵盾符","t":"丹符","l":"3"},{"id":6082022,"n":"星·迅雷符","t":"丹符","l":"3"},{"id":5311101,"n":"星斗露","t":"材料","l":"4"},{"id":5081875,"n":"星月流萤","t":"材料","l":"4"},{"id":5121191,"n":"星硫铁","t":"材料","l":"5"},{"id":5081795,"n":"星纹神木","t":"材料","l":"5"},{"id":5341701,"n":"星绸金","t":"材料","l":"5"},{"id":5321201,"n":"星缕珠","t":"材料","l":"6"},{"id":6051641,"n":"星罗丹丹方","t":"道具","l":"5"},{"id":6091036,"n":"星耀宫秘史残卷(一)","t":"道具","l":"6"},{"id":6091056,"n":"星耀宫秘史残卷(三)","t":"道具","l":"6"},{"id":6091046,"n":"星耀宫秘史残卷(二)","t":"道具","l":"6"},{"id":6091076,"n":"星耀宫秘史残卷(五)","t":"道具","l":"6"},{"id":6091066,"n":"星耀宫秘史残卷(四)","t":"道具","l":"6"},{"id":5081115,"n":"星辰砂","t":"材料","l":"4"},{"id":3011081,"n":"星阳戒","t":"装备","l":"5"},{"id":5341601,"n":"晶麟金","t":"材料","l":"5"},{"id":5081065,"n":"暖玉","t":"材料","l":"4"},{"id":7000050,"n":"暗影兽","t":"装备","l":"2"},{"id":7000051,"n":"暗影兽","t":"装备","l":"3"},{"id":7000052,"n":"暗影兽","t":"装备","l":"4"},{"id":7000053,"n":"暗影兽","t":"装备","l":"5"},{"id":7000054,"n":"暗影兽","t":"装备","l":"6"},{"id":6131015,"n":"月之息","t":"道具","l":"5"},{"id":1041146,"n":"月光草","t":"丹符","l":"6"},{"id":1041147,"n":"月光草","t":"丹符","l":"6"},{"id":1041148,"n":"月光草","t":"丹符","l":"6"},{"id":1041149,"n":"月光草","t":"丹符","l":"6"},{"id":1041150,"n":"月光草","t":"丹符","l":"6"},{"id":1041151,"n":"月光草","t":"丹符","l":"6"},{"id":1041152,"n":"月光草","t":"丹符","l":"6"},{"id":1041153,"n":"月光草","t":"丹符","l":"6"},{"id":1041154,"n":"月光草","t":"丹符","l":"6"},{"id":1041155,"n":"月光草","t":"丹符","l":"6"},{"id":1041156,"n":"月光草","t":"丹符","l":"6"},{"id":1041157,"n":"月光草","t":"丹符","l":"6"},{"id":1041158,"n":"月光草","t":"丹符","l":"6"},{"id":1041159,"n":"月光草","t":"丹符","l":"6"},{"id":1041160,"n":"月光草","t":"丹符","l":"6"},{"id":5321301,"n":"月凛珠","t":"材料","l":"6"},{"id":5311301,"n":"月华露","t":"材料","l":"4"},{"id":7000032,"n":"月枝","t":"道具","l":"6"},{"id":5072115,"n":"月白道界石","t":"材料","l":"3"},{"id":7000031,"n":"月精魂丹","t":"丹符","l":"5"},{"id":5031284,"n":"月阳根","t":"材料","l":"4"},{"id":2021274,"n":"月阳根药谱","t":"道具","l":"3"},{"id":5081025,"n":"朝夕露","t":"材料","l":"5"},{"id":5081955,"n":"木之本源","t":"材料","l":"6"},{"id":5031894,"n":"木灵斗气","t":"材料","l":"4"},{"id":5031895,"n":"木灵斗气","t":"材料","l":"5"},{"id":5031896,"n":"木灵斗气","t":"材料","l":"6"},{"id":5071185,"n":"木灵斗气碎片","t":"材料","l":"1"},{"id":5031954,"n":"木灵斗珠","t":"材料","l":"4"},{"id":5031955,"n":"木灵斗珠","t":"材料","l":"5"},{"id":5031956,"n":"木灵斗珠","t":"材料","l":"6"},{"id":5071245,"n":"木灵斗珠碎片","t":"材料","l":"1"},{"id":1051066,"n":"木灵果","t":"丹符","l":"6"},{"id":5031774,"n":"木灵气","t":"材料","l":"4"},{"id":5031775,"n":"木灵气","t":"材料","l":"5"},{"id":5031776,"n":"木灵气","t":"材料","l":"6"},{"id":5071065,"n":"木灵气碎片","t":"材料","l":"1"},{"id":5031834,"n":"木灵珠","t":"材料","l":"4"},{"id":5031835,"n":"木灵珠","t":"材料","l":"5"},{"id":5031836,"n":"木灵珠","t":"材料","l":"6"},{"id":5071125,"n":"木灵珠碎片","t":"材料","l":"1"},{"id":6081011,"n":"未知的玉符","t":"道具","l":"1"},{"id":5081045,"n":"朱果","t":"材料","l":"4"},{"id":5031566,"n":"朱砂金樱子","t":"材料","l":"6"},{"id":2021556,"n":"朱砂金樱子药谱","t":"道具","l":"5"},{"id":5081605,"n":"朱萍","t":"材料","l":"5"},{"id":6201056,"n":"朱雀衔环杯","t":"特殊","l":"6"},{"id":7071056,"n":"朱雀衔环杯","t":"特殊","l":"6"},{"id":5011011,"n":"杂品矿石","t":"材料","l":"1"},{"id":5031011,"n":"杂品药材","t":"材料","l":"1"},{"id":6061011,"n":"杂铜丹炉","t":"道具","l":"1"},{"id":7000190,"n":"来龙","t":"道具","l":"5"},{"id":1081015,"n":"板凳","t":"丹符","l":"1"},{"id":1081013,"n":"板砖","t":"丹符","l":"1"},{"id":5331401,"n":"极品尘檀水","t":"材料","l":"5"},{"id":5021464,"n":"极品悟心砂","t":"材料","l":"3"},{"id":6440074,"n":"极品沉木宝箱","t":"道具","l":"4"},{"id":5131104,"n":"极品淬凝胶","t":"材料","l":"5"},{"id":6171405,"n":"极品淬凝胶鉴识","t":"道具","l":"5"},{"id":5021474,"n":"极品炼神璃","t":"材料","l":"3"},{"id":5021744,"n":"极品炼魂玉","t":"材料","l":"4"},{"id":6440076,"n":"极品玄晶宝箱","t":"道具","l":"6"},{"id":5011016,"n":"极品矿石","t":"材料","l":"6"},{"id":6440075,"n":"极品精金宝箱","t":"道具","l":"5"},{"id":5031016,"n":"极品药材","t":"材料","l":"1"},{"id":5181401,"n":"极品锻尘魄","t":"材料","l":"5"},{"id":5031193,"n":"极寒鱼尾草","t":"材料","l":"3"},{"id":2021173,"n":"极寒鱼尾草药谱","t":"道具","l":"2"},{"id":8103102,"n":"极意化瘀丹","t":"丹符","l":"6"},{"id":8103103,"n":"极意培元丹","t":"丹符","l":"6"},{"id":8103104,"n":"极意混元丹","t":"丹符","l":"6"},{"id":5021194,"n":"枯木箭","t":"材料","l":"1"},{"id":5041015,"n":"树妖魂珠","t":"材料","l":"5"},{"id":8104010,"n":"核仁酥饼","t":"道具","l":"5"},{"id":6191014,"n":"槐芫","t":"特殊","l":"4"},{"id":7061014,"n":"槐芫","t":"特殊","l":"4"},{"id":8104202,"n":"橙色莲子","t":"道具","l":"6"},{"id":8104302,"n":"橙色莲子","t":"道具","l":"6"},{"id":5031646,"n":"歆飨盎然叶","t":"材料","l":"6"},{"id":2021636,"n":"歆飨盎然叶药谱","t":"道具","l":"5"},{"id":10031,"n":"正道之气","t":"货币资源","l":"1"},{"id":6381001,"n":"武罗的记忆","t":"道具","l":"6"},{"id":6091013,"n":"武罗遗失的书信","t":"道具","l":"3"},{"id":10022,"n":"死气","t":"货币资源","l":"1"},{"id":6082040,"n":"残·凶卫符","t":"丹符","l":"2"},{"id":6082050,"n":"残·拘灵符","t":"丹符","l":"2"},{"id":6082030,"n":"残·灵盾符","t":"丹符","l":"2"},{"id":6082020,"n":"残·迅雷符","t":"丹符","l":"2"},{"id":8103711,"n":"残余冰魄","t":"道具","l":"5"},{"id":8103608,"n":"残破地图","t":"道具","l":"3"},{"id":8103730,"n":"残破地图","t":"道具","l":"5"},{"id":8103207,"n":"残破的记事薄之一","t":"道具","l":"5"},{"id":8103208,"n":"残破的记事薄之二","t":"道具","l":"5"},{"id":5021032,"n":"毒囊","t":"材料","l":"1"},{"id":6381002,"n":"毕方的记忆","t":"道具","l":"6"},{"id":7000101,"n":"毛茸茸的白色尾巴","t":"道具","l":"3"},{"id":5081945,"n":"水之本源","t":"材料","l":"6"},{"id":5031854,"n":"水灵斗气","t":"材料","l":"4"},{"id":5031855,"n":"水灵斗气","t":"材料","l":"5"},{"id":5031856,"n":"水灵斗气","t":"材料","l":"6"},{"id":5071145,"n":"水灵斗气碎片","t":"材料","l":"1"},{"id":5031914,"n":"水灵斗珠","t":"材料","l":"4"},{"id":5031915,"n":"水灵斗珠","t":"材料","l":"5"},{"id":5031916,"n":"水灵斗珠","t":"材料","l":"6"},{"id":5071205,"n":"水灵斗珠碎片","t":"材料","l":"1"},{"id":1051026,"n":"水灵果","t":"丹符","l":"6"},{"id":5031734,"n":"水灵气","t":"材料","l":"4"},{"id":5031735,"n":"水灵气","t":"材料","l":"5"},{"id":5031736,"n":"水灵气","t":"材料","l":"6"},{"id":5071025,"n":"水灵气碎片","t":"材料","l":"1"},{"id":5031794,"n":"水灵珠","t":"材料","l":"4"},{"id":5031795,"n":"水灵珠","t":"材料","l":"5"},{"id":5031796,"n":"水灵珠","t":"材料","l":"6"},{"id":5071085,"n":"水灵珠碎片","t":"材料","l":"1"},{"id":6061111,"n":"水益丹炉","t":"道具","l":"3"},{"id":6301055,"n":"永恒冰原东岳图","t":"道具","l":"5"},{"id":6301086,"n":"永恒冰原中岳图","t":"道具","l":"6"},{"id":6301085,"n":"永恒冰原北岳图","t":"道具","l":"5"},{"id":6301075,"n":"永恒冰原南岳图","t":"道具","l":"5"},{"id":6301065,"n":"永恒冰原西岳图","t":"道具","l":"5"},{"id":7000168,"n":"汞源","t":"道具","l":"5"},{"id":7000704,"n":"江岚燕的书信","t":"道具","l":"5"},{"id":6361016,"n":"沙棠果","t":"道具","l":"6"},{"id":6201034,"n":"沙漠之舟","t":"特殊","l":"4"},{"id":7071034,"n":"沙漠之舟","t":"特殊","l":"4"},{"id":7000410,"n":"沧泷的酒壶","t":"道具","l":"6"},{"id":6321016,"n":"泛黄的图纸","t":"道具","l":"4"},{"id":6321026,"n":"泛黄的图纸","t":"道具","l":"4"},{"id":6321036,"n":"泛黄的图纸","t":"道具","l":"4"},{"id":6321046,"n":"泛黄的图纸","t":"道具","l":"4"},{"id":6321056,"n":"泛黄的图纸","t":"道具","l":"4"},{"id":5121161,"n":"泪玉瞳","t":"材料","l":"5"},{"id":1011865,"n":"洗髓丸","t":"丹符","l":"3"},{"id":6361026,"n":"洛水之泉","t":"道具","l":"6"},{"id":6051021,"n":"活血丹丹方","t":"道具","l":"3"},{"id":6082044,"n":"流·凶卫符","t":"丹符","l":"4"},{"id":6082054,"n":"流·拘灵符","t":"丹符","l":"4"},{"id":6082034,"n":"流·灵盾符","t":"丹符","l":"4"},{"id":6082024,"n":"流·迅雷符","t":"丹符","l":"4"},{"id":5301108,"n":"流光玄金","t":"材料","l":"5"},{"id":6051211,"n":"浑天丹丹方","t":"道具","l":"5"},{"id":6053071,"n":"浩气丹丹方","t":"道具","l":"5"},{"id":6053072,"n":"浩气丹丹方","t":"道具","l":"5"},{"id":6053073,"n":"浩气丹丹方","t":"道具","l":"5"},{"id":6053074,"n":"浩气丹丹方","t":"道具","l":"5"},{"id":6053075,"n":"浩气丹丹方","t":"道具","l":"5"},{"id":6121036,"n":"浴火石","t":"道具","l":"6"},{"id":6381003,"n":"涂山珺的记忆","t":"道具","l":"6"},{"id":1011775,"n":"涤尘丹","t":"丹符","l":"5"},{"id":1011875,"n":"涤髓丸","t":"丹符","l":"4"},{"id":6053011,"n":"淬肠百虫膏丹方","t":"道具","l":"5"},{"id":6053012,"n":"淬肠百虫膏丹方","t":"道具","l":"5"},{"id":6053013,"n":"淬肠百虫膏丹方","t":"道具","l":"5"},{"id":6053014,"n":"淬肠百虫膏丹方","t":"道具","l":"5"},{"id":6053015,"n":"淬肠百虫膏丹方","t":"道具","l":"5"},{"id":6221033,"n":"深目国","t":"特殊","l":"3"},{"id":7091033,"n":"深目国","t":"特殊","l":"3"},{"id":5031244,"n":"深红矢车菊","t":"材料","l":"4"},{"id":2021234,"n":"深红矢车菊药谱","t":"道具","l":"3"},{"id":5081295,"n":"混元石","t":"材料","l":"4"},{"id":1011765,"n":"混沌丹","t":"丹符","l":"5"},{"id":5021404,"n":"混沌之息","t":"材料","l":"4"},{"id":5031985,"n":"混沌之气","t":"材料","l":"6"},{"id":7000173,"n":"混沌灵息","t":"丹符","l":"5"},{"id":7000174,"n":"清净灵息","t":"丹符","l":"5"},{"id":6051691,"n":"清蕴丹丹方","t":"道具","l":"4"},{"id":5031476,"n":"温玉化灵草","t":"材料","l":"5"},{"id":2021475,"n":"温玉化灵草药谱","t":"道具","l":"4"},{"id":6371046,"n":"源魂","t":"道具","l":"6"},{"id":5081785,"n":"满天星","t":"材料","l":"5"},{"id":5021624,"n":"潮汐利爪","t":"材料","l":"1"},{"id":5081975,"n":"火之本源","t":"材料","l":"6"},{"id":5031844,"n":"火灵斗气","t":"材料","l":"4"},{"id":5031845,"n":"火灵斗气","t":"材料","l":"5"},{"id":5031846,"n":"火灵斗气","t":"材料","l":"6"},{"id":5071135,"n":"火灵斗气碎片","t":"材料","l":"1"},{"id":5031904,"n":"火灵斗珠","t":"材料","l":"4"},{"id":5031905,"n":"火灵斗珠","t":"材料","l":"5"},{"id":5031906,"n":"火灵斗珠","t":"材料","l":"6"},{"id":5071195,"n":"火灵斗珠碎片","t":"材料","l":"1"},{"id":1051016,"n":"火灵果","t":"丹符","l":"6"},{"id":5031724,"n":"火灵气","t":"材料","l":"4"},{"id":5031725,"n":"火灵气","t":"材料","l":"5"},{"id":5031726,"n":"火灵气","t":"材料","l":"6"},{"id":5071015,"n":"火灵气碎片","t":"材料","l":"1"},{"id":5031784,"n":"火灵珠","t":"材料","l":"4"},{"id":5031785,"n":"火灵珠","t":"材料","l":"5"},{"id":5031786,"n":"火灵珠","t":"材料","l":"6"},{"id":5071075,"n":"火灵珠碎片","t":"材料","l":"1"},{"id":5031486,"n":"火灵血芝","t":"材料","l":"5"},{"id":2021485,"n":"火灵血芝药谱","t":"道具","l":"4"},{"id":1081016,"n":"火神椒","t":"丹符","l":"5"},{"id":1081017,"n":"灭魂符","t":"丹符","l":"6"},{"id":6211013,"n":"灰狐陶","t":"特殊","l":"3"},{"id":7081013,"n":"灰狐陶","t":"特殊","l":"3"},{"id":6082043,"n":"灵·凶卫符","t":"丹符","l":"3"},{"id":6082053,"n":"灵·拘灵符","t":"丹符","l":"3"},{"id":6082033,"n":"灵·灵盾符","t":"丹符","l":"3"},{"id":6082023,"n":"灵·迅雷符","t":"丹符","l":"3"},{"id":8103402,"n":"灵冥手记","t":"道具","l":"3"},{"id":7000059,"n":"灵剑","t":"道具","l":"3"},{"id":5021154,"n":"灵啸竹","t":"材料","l":"2"},{"id":5021224,"n":"灵木杖","t":"材料","l":"2"},{"id":5231101,"n":"灵泉松木","t":"材料","l":"1"},{"id":7000204,"n":"灵生胡萝卜","t":"丹符","l":"6"},{"id":6092030,"n":"灵盾符图谱","t":"道具","l":"5"},{"id":10001,"n":"灵石","t":"货币资源","l":"1"},{"id":5021012,"n":"灵竹叶","t":"材料","l":"2"},{"id":5021013,"n":"灵竹根","t":"材料","l":"1"},{"id":5081615,"n":"灵苏","t":"材料","l":"4"},{"id":7000067,"n":"灵菇","t":"丹符","l":"2"},{"id":6081013,"n":"灵谷符引","t":"道具","l":"3"},{"id":1012035,"n":"灵魄丸","t":"丹符","l":"4"},{"id":3011051,"n":"灵鹊戒","t":"装备","l":"5"},{"id":6231014,"n":"灵龟卜甲","t":"特殊","l":"4"},{"id":7101014,"n":"灵龟卜甲","t":"特殊","l":"4"},{"id":6221076,"n":"灵龟授天书","t":"特殊","l":"6"},{"id":7091076,"n":"灵龟授天书","t":"特殊","l":"6"},{"id":5031696,"n":"炎寒扶芳藤","t":"材料","l":"6"},{"id":2021686,"n":"炎寒扶芳藤药谱","t":"道具","l":"5"},{"id":5341501,"n":"炎灼金","t":"材料","l":"5"},{"id":3011341,"n":"炎瞳戒","t":"装备","l":"5"},{"id":5031365,"n":"炎莽仁","t":"材料","l":"5"},{"id":2021355,"n":"炎莽仁药谱","t":"道具","l":"4"},{"id":5031233,"n":"炙炎血葵","t":"材料","l":"3"},{"id":2021212,"n":"炙炎血葵药谱","t":"道具","l":"2"},{"id":5021526,"n":"炙魂粉末","t":"材料","l":"1"},{"id":5081815,"n":"炫光晶","t":"材料","l":"5"},{"id":1051196,"n":"炼丹通论（一）","t":"道具","l":"2"},{"id":1051216,"n":"炼丹通论（三）","t":"道具","l":"4"},{"id":1051206,"n":"炼丹通论（二）","t":"道具","l":"3"},{"id":1051226,"n":"炼丹通论（四）","t":"道具","l":"5"},{"id":1051236,"n":"炼丹通论（终）","t":"道具","l":"6"},{"id":1011895,"n":"炼体丸","t":"丹符","l":"4"},{"id":6051371,"n":"炼体丹丹方","t":"道具","l":"5"},{"id":6161392,"n":"炼器通论（一）","t":"道具","l":"2"},{"id":6161394,"n":"炼器通论（三）","t":"道具","l":"4"},{"id":6161393,"n":"炼器通论（二）","t":"道具","l":"3"},{"id":6161395,"n":"炼器通论（四）","t":"道具","l":"5"},{"id":6161396,"n":"炼器通论（终）","t":"道具","l":"6"},{"id":1011825,"n":"炼土圣丹","t":"丹符","l":"5"},{"id":1011835,"n":"炼木圣丹","t":"丹符","l":"5"},{"id":2022081,"n":"炼气醍醐宝典(人道)","t":"道具","l":"4"},{"id":2022082,"n":"炼气醍醐宝典(地道)","t":"道具","l":"5"},{"id":2022083,"n":"炼气醍醐宝典(天道)","t":"道具","l":"6"},{"id":1011795,"n":"炼水圣丹","t":"丹符","l":"5"},{"id":1011785,"n":"炼火圣丹","t":"丹符","l":"5"},{"id":6051391,"n":"炼神丹丹方","t":"道具","l":"5"},{"id":1011805,"n":"炼雷圣丹","t":"丹符","l":"5"},{"id":1011815,"n":"炼风圣丹","t":"丹符","l":"5"},{"id":6051411,"n":"炼魂丹丹方","t":"道具","l":"5"},{"id":6181012,"n":"炽火","t":"特殊","l":"2"},{"id":7051012,"n":"炽火","t":"特殊","l":"2"},{"id":3031105,"n":"炽阳之帜","t":"装备","l":"5"},{"id":6181510,"n":"炽阳之帜炼器谱","t":"道具","l":"5"},{"id":7000313,"n":"烁璃花","t":"道具","l":"6"},{"id":7000071,"n":"烈焰菇","t":"丹符","l":"2"},{"id":5031666,"n":"烈焰风雷藤","t":"材料","l":"6"},{"id":2021656,"n":"烈焰风雷藤药谱","t":"道具","l":"5"},{"id":8103722,"n":"烧毁的道符","t":"道具","l":"5"},{"id":5221103,"n":"焚月云火","t":"材料","l":"3"},{"id":3011071,"n":"焰凝戒","t":"装备","l":"5"},{"id":6061251,"n":"焰露丹炉","t":"道具","l":"5"},{"id":1011885,"n":"煅体丸","t":"丹符","l":"3"},{"id":5021124,"n":"熊皮","t":"材料","l":"1"},{"id":5021614,"n":"熔岩结晶","t":"材料","l":"1"},{"id":5031025,"n":"狐媚仙草","t":"材料","l":"5"},{"id":6371036,"n":"狐灵宝玉","t":"道具","l":"6"},{"id":5021344,"n":"狐灵玉","t":"材料","l":"5"},{"id":1011035,"n":"狐灵珠","t":"丹符","l":"5"},{"id":6221045,"n":"狩猎图","t":"特殊","l":"5"},{"id":7091045,"n":"狩猎图","t":"特殊","l":"5"},{"id":8103609,"n":"猎符","t":"道具","l":"3"},{"id":8103731,"n":"猎符","t":"道具","l":"5"},{"id":3021236,"n":"獙獙","t":"装备","l":"6"},{"id":6051081,"n":"玄元丹丹方","t":"道具","l":"3"},{"id":5031375,"n":"玄元紫萁","t":"材料","l":"5"},{"id":2021365,"n":"玄元紫萁药谱","t":"道具","l":"4"},{"id":5081315,"n":"玄冥水","t":"材料","l":"4"},{"id":5081665,"n":"玄冰碧火草","t":"材料","l":"4"},{"id":6061201,"n":"玄力丹炉","t":"道具","l":"4"},{"id":7000317,"n":"玄天碧米","t":"道具","l":"6"},{"id":6051481,"n":"玄微丹丹方","t":"道具","l":"3"},{"id":7000311,"n":"玄晶花","t":"道具","l":"6"},{"id":2022051,"n":"玄沧仙玉","t":"道具","l":"6"},{"id":3021256,"n":"玄沧星盘","t":"装备","l":"6"},{"id":5031091,"n":"玄灵液","t":"材料","l":"2"},{"id":2021062,"n":"玄灵液药谱","t":"道具","l":"1"},{"id":5061026,"n":"玄玉","t":"材料","l":"6"},{"id":7000319,"n":"玄珠","t":"道具","l":"6"},{"id":8104090,"n":"玄黄·九幻灵根","t":"道具","l":"6"},{"id":5081205,"n":"玄黄母气","t":"材料","l":"4"},{"id":5072095,"n":"玄黑道界石","t":"材料","l":"3"},{"id":5082036,"n":"玄龟神魂","t":"材料","l":"6"},{"id":7000178,"n":"玉澄仙香（半支）","t":"道具","l":"5"},{"id":6051181,"n":"玉琼丹丹方","t":"道具","l":"2"},{"id":6161412,"n":"玉璧书（一）","t":"道具","l":"6"},{"id":6161414,"n":"玉璧书（三）","t":"道具","l":"6"},{"id":6161413,"n":"玉璧书（二）","t":"道具","l":"6"},{"id":6161415,"n":"玉璧书（四）","t":"道具","l":"6"},{"id":6161416,"n":"玉璧书（终）","t":"道具","l":"6"},{"id":5031716,"n":"玉莲花","t":"材料","l":"6"},{"id":6171013,"n":"玉衡笛","t":"特殊","l":"3"},{"id":7041013,"n":"玉衡笛","t":"特殊","l":"3"},{"id":5021334,"n":"玉镯","t":"材料","l":"5"},{"id":3011091,"n":"玉魄戒","t":"装备","l":"5"},{"id":6151036,"n":"玉龙玦","t":"特殊","l":"6"},{"id":7021036,"n":"玉龙玦","t":"特殊","l":"6"},{"id":5081055,"n":"玉龙霜","t":"材料","l":"4"},{"id":7000001,"n":"玲珑魂灯","t":"道具","l":"1"},{"id":6101011,"n":"珠钗","t":"道具","l":"1"},{"id":6051351,"n":"琉璃驻颜丹丹方","t":"道具","l":"6"},{"id":7000405,"n":"瑶姬的花","t":"道具","l":"6"},{"id":1081002,"n":"璃冰草","t":"丹符","l":"4"},{"id":6151013,"n":"璃音","t":"特殊","l":"3"},{"id":7021013,"n":"璃音","t":"特殊","l":"3"},{"id":8104050,"n":"璇玑花玉·蕊","t":"道具","l":"5"},{"id":8104051,"n":"璇玑花玉·蕾","t":"道具","l":"5"},{"id":6083030,"n":"甘露符","t":"丹符","l":"5"},{"id":10021,"n":"生气","t":"货币资源","l":"1"},{"id":6051661,"n":"生骨丹丹方","t":"道具","l":"3"},{"id":1051396,"n":"画符通论（一）","t":"道具","l":"2"},{"id":1051416,"n":"画符通论（三）","t":"道具","l":"4"},{"id":1051406,"n":"画符通论（二）","t":"道具","l":"3"},{"id":1051426,"n":"画符通论（四）","t":"道具","l":"5"},{"id":1051436,"n":"画符通论（终）","t":"道具","l":"6"},{"id":2022118,"n":"界元石·仙琼","t":"道具","l":"5"},{"id":2022120,"n":"界元石·仙琼","t":"道具","l":"6"},{"id":2022115,"n":"界元石·具灵","t":"道具","l":"4"},{"id":2022112,"n":"界元石·冥屑","t":"道具","l":"2"},{"id":2022117,"n":"界元石·化神","t":"道具","l":"5"},{"id":2022114,"n":"界元石·星砾","t":"道具","l":"3"},{"id":2022111,"n":"界元石·炼气","t":"道具","l":"2"},{"id":2022113,"n":"界元石·结晶","t":"道具","l":"3"},{"id":2022119,"n":"界元石·羽化","t":"道具","l":"6"},{"id":2022116,"n":"界元石·羽圭","t":"道具","l":"4"},{"id":8103581,"n":"留书","t":"道具","l":"3"},{"id":8103606,"n":"痴人手记","t":"道具","l":"3"},{"id":6051591,"n":"登仙丹丹方","t":"道具","l":"6"},{"id":6061151,"n":"白雷丹炉","t":"道具","l":"4"},{"id":6161407,"n":"百草经（一）","t":"道具","l":"6"},{"id":6161409,"n":"百草经（三）","t":"道具","l":"6"},{"id":6161408,"n":"百草经（二）","t":"道具","l":"6"},{"id":6161410,"n":"百草经（四）","t":"道具","l":"6"},{"id":6161411,"n":"百草经（终）","t":"道具","l":"6"},{"id":5081415,"n":"百蜕天蚕丝","t":"材料","l":"4"},{"id":3031108,"n":"皇极天剑","t":"装备","l":"5"},{"id":6181810,"n":"皇极天剑炼器谱","t":"道具","l":"5"},{"id":7000301,"n":"皱巴巴的信纸","t":"道具","l":"5"},{"id":6061371,"n":"盈元丹炉","t":"道具","l":"6"},{"id":5231104,"n":"盛魂幽檀","t":"材料","l":"4"},{"id":7000203,"n":"相地胡萝卜","t":"丹符","l":"6"},{"id":1081005,"n":"盾铠符","t":"丹符","l":"5"},{"id":6082041,"n":"真·凶卫符","t":"丹符","l":"2"},{"id":6082051,"n":"真·拘灵符","t":"丹符","l":"2"},{"id":6082031,"n":"真·灵盾符","t":"丹符","l":"2"},{"id":6082021,"n":"真·迅雷符","t":"丹符","l":"2"},{"id":6051221,"n":"真武塑体丹丹方","t":"道具","l":"6"},{"id":5081465,"n":"真武玄甲","t":"材料","l":"5"},{"id":6083010,"n":"瞬移符","t":"丹符","l":"5"},{"id":6093010,"n":"瞬移符图谱","t":"道具","l":"5"},{"id":3021121,"n":"矔疏","t":"装备","l":"4"},{"id":5341201,"n":"石尘金","t":"材料","l":"5"},{"id":3011011,"n":"石沉戒","t":"装备","l":"4"},{"id":7000165,"n":"石火之光","t":"道具","l":"5"},{"id":5031606,"n":"石髓冥土","t":"材料","l":"6"},{"id":2021596,"n":"石髓冥土药谱","t":"道具","l":"5"},{"id":6141025,"n":"石鼓","t":"特殊","l":"5"},{"id":7011025,"n":"石鼓","t":"特殊","l":"5"},{"id":1051346,"n":"矿材通论（一）","t":"道具","l":"2"},{"id":1051366,"n":"矿材通论（三）","t":"道具","l":"4"},{"id":1051356,"n":"矿材通论（二）","t":"道具","l":"3"},{"id":1051376,"n":"矿材通论（四）","t":"道具","l":"5"},{"id":1051386,"n":"矿材通论（终）","t":"道具","l":"6"},{"id":6321066,"n":"破损的{#areaName8}地图","t":"道具","l":"4"},{"id":7000020,"n":"破损的御鬼幡","t":"特殊","l":"4"},{"id":5021314,"n":"破旧的玄铁片","t":"材料","l":"1"},{"id":5021214,"n":"破旧的钢锤","t":"材料","l":"2"},{"id":8103610,"n":"破碎紫晶","t":"道具","l":"3"},{"id":8103732,"n":"破碎紫晶","t":"道具","l":"5"},{"id":6051531,"n":"破茧丹丹方","t":"道具","l":"4"},{"id":1081012,"n":"破障符","t":"丹符","l":"5"},{"id":1081019,"n":"破魂符","t":"丹符","l":"5"},{"id":1081008,"n":"破魂飞剑","t":"丹符","l":"5"},{"id":5021234,"n":"碎刃","t":"材料","l":"2"},{"id":5021204,"n":"碎布片","t":"材料","l":"1"},{"id":6181015,"n":"碧云","t":"特殊","l":"5"},{"id":7051015,"n":"碧云","t":"特殊","l":"5"},{"id":5081515,"n":"碧桃","t":"材料","l":"4"},{"id":3021206,"n":"碧檀玄舟","t":"装备","l":"6"},{"id":3031106,"n":"碧海凝珠","t":"装备","l":"5"},{"id":6181610,"n":"碧海凝珠炼器谱","t":"道具","l":"5"},{"id":5081145,"n":"碧痕","t":"材料","l":"4"},{"id":6151014,"n":"碧荧","t":"特殊","l":"4"},{"id":7021014,"n":"碧荧","t":"特殊","l":"4"},{"id":5271102,"n":"碧落断瑰","t":"材料","l":"2"},{"id":6171202,"n":"碧落断瑰鉴识","t":"道具","l":"2"},{"id":5081365,"n":"碧落黄泉","t":"材料","l":"5"},{"id":6083050,"n":"祈天符","t":"丹符","l":"5"},{"id":6093050,"n":"祈天符图谱","t":"道具","l":"5"},{"id":7000161,"n":"祛冥丹","t":"丹符","l":"5"},{"id":6221055,"n":"神农图","t":"特殊","l":"5"},{"id":7091055,"n":"神农图","t":"特殊","l":"5"},{"id":6221065,"n":"神凤升天图","t":"特殊","l":"5"},{"id":7091065,"n":"神凤升天图","t":"特殊","l":"5"},{"id":5031656,"n":"神曲源晶叶","t":"材料","l":"6"},{"id":2021646,"n":"神曲源晶叶药谱","t":"道具","l":"5"},{"id":1081009,"n":"神树灵叶","t":"丹符","l":"6"},{"id":6121026,"n":"神水","t":"道具","l":"6"},{"id":6083040,"n":"神目符","t":"丹符","l":"5"},{"id":6093040,"n":"神目符图谱","t":"道具","l":"5"},{"id":5061016,"n":"神石","t":"材料","l":"6"},{"id":7000302,"n":"神秘之物","t":"道具","l":"5"},{"id":7000102,"n":"神秘内丹","t":"道具","l":"3"},{"id":7000303,"n":"神秘来信","t":"道具","l":"5"},{"id":6151016,"n":"神秘玉人","t":"特殊","l":"6"},{"id":7021016,"n":"神秘玉人","t":"特殊","l":"6"},{"id":8103702,"n":"神秘画像","t":"道具","l":"5"},{"id":6371016,"n":"神秘铁尺","t":"道具","l":"6"},{"id":7000602,"n":"神鼎观分观地理图","t":"道具","l":"5"},{"id":3021151,"n":"祥云","t":"装备","l":"1"},{"id":6201066,"n":"祥纹匕首","t":"特殊","l":"6"},{"id":7071066,"n":"祥纹匕首","t":"特殊","l":"6"},{"id":6141015,"n":"祭祀卜辞","t":"特殊","l":"5"},{"id":7011015,"n":"祭祀卜辞","t":"特殊","l":"5"},{"id":6211015,"n":"祭祀瓷壶","t":"特殊","l":"5"},{"id":7081015,"n":"祭祀瓷壶","t":"特殊","l":"5"},{"id":6082047,"n":"禁·凶卫符","t":"丹符","l":"5"},{"id":6082057,"n":"禁·拘灵符","t":"丹符","l":"5"},{"id":6082037,"n":"禁·灵盾符","t":"丹符","l":"5"},{"id":6082027,"n":"禁·迅雷符","t":"丹符","l":"5"},{"id":3031110,"n":"离尘古琴","t":"装备","l":"6"},{"id":6182010,"n":"离尘古琴炼器谱","t":"道具","l":"5"},{"id":5081805,"n":"离火砂","t":"材料","l":"5"},{"id":7000409,"n":"离珠的令牌","t":"道具","l":"6"},{"id":7000003,"n":"秋枫夜话琉璃盏","t":"道具","l":"3"},{"id":7000182,"n":"秘窟留书之一","t":"道具","l":"5"},{"id":7000183,"n":"秘窟留书之二","t":"道具","l":"5"},{"id":7000176,"n":"秘窟记事","t":"道具","l":"5"},{"id":5031304,"n":"稀签曼","t":"材料","l":"4"},{"id":2021294,"n":"稀签曼药谱","t":"道具","l":"3"},{"id":7000312,"n":"穆元花","t":"道具","l":"6"},{"id":5081915,"n":"空冥火","t":"材料","l":"4"},{"id":6061231,"n":"空星丹炉","t":"道具","l":"4"},{"id":7000055,"n":"空瘪背囊","t":"道具","l":"1"},{"id":5251103,"n":"空蚕硫骨","t":"材料","l":"3"},{"id":5231102,"n":"空骨冷楠","t":"材料","l":"2"},{"id":5021486,"n":"竹妖的碎刃","t":"材料","l":"1"},{"id":6131036,"n":"竹心","t":"道具","l":"6"},{"id":7000164,"n":"竹空木心","t":"道具","l":"5"},{"id":6051421,"n":"筑基丹丹方","t":"道具","l":"2"},{"id":5021664,"n":"精致的熊皮","t":"材料","l":"2"},{"id":8104000,"n":"精致茶点","t":"道具","l":"5"},{"id":5021134,"n":"精铁","t":"材料","l":"1"},{"id":5021164,"n":"精风竹","t":"材料","l":"4"},{"id":1012025,"n":"精魄丸","t":"丹符","l":"3"},{"id":6061161,"n":"紫云丹炉","t":"道具","l":"4"},{"id":8103740,"n":"紫元木簪","t":"道具","l":"5"},{"id":5061056,"n":"紫天晶","t":"材料","l":"6"},{"id":7000310,"n":"紫姑之画","t":"道具","l":"6"},{"id":7000416,"n":"紫姑的画","t":"道具","l":"6"},{"id":7000417,"n":"紫姑的画","t":"道具","l":"6"},{"id":7000418,"n":"紫姑的画","t":"道具","l":"6"},{"id":7000419,"n":"紫姑的画","t":"道具","l":"6"},{"id":7000420,"n":"紫姑的画","t":"道具","l":"6"},{"id":7000421,"n":"紫姑的画","t":"道具","l":"6"},{"id":7000422,"n":"紫姑的画","t":"道具","l":"6"},{"id":7000423,"n":"紫姑的画","t":"道具","l":"6"},{"id":7000424,"n":"紫姑的画","t":"道具","l":"6"},{"id":5021584,"n":"紫电毛皮","t":"材料","l":"4"},{"id":5031586,"n":"紫精雷击木","t":"材料","l":"6"},{"id":2021576,"n":"紫精雷击木药谱","t":"道具","l":"5"},{"id":8103561,"n":"紫色宝珠","t":"道具","l":"5"},{"id":8104207,"n":"紫色莲子","t":"道具","l":"6"},{"id":5271104,"n":"紫霄晶珏","t":"材料","l":"4"},{"id":6171204,"n":"紫霄晶珏鉴识","t":"道具","l":"4"},{"id":5081755,"n":"紫霄空心竹","t":"材料","l":"4"},{"id":5021324,"n":"红玉","t":"材料","l":"5"},{"id":5081335,"n":"红玉珊瑚","t":"材料","l":"6"},{"id":7000103,"n":"红色剑穗","t":"道具","l":"3"},{"id":8104201,"n":"红色莲子","t":"道具","l":"6"},{"id":8104301,"n":"红色莲子","t":"道具","l":"6"},{"id":8103204,"n":"红色薄册残页","t":"道具","l":"3"},{"id":6161012,"n":"红鳐琴","t":"特殊","l":"2"},{"id":7031012,"n":"红鳐琴","t":"特殊","l":"2"},{"id":7000075,"n":"纳冥瓶","t":"道具","l":"5"},{"id":5031324,"n":"细叶杯苋草","t":"材料","l":"4"},{"id":2021314,"n":"细叶杯苋草药谱","t":"道具","l":"3"},{"id":5031314,"n":"细叶雾水草","t":"材料","l":"4"},{"id":2021304,"n":"细叶雾水草药谱","t":"道具","l":"3"},{"id":6051541,"n":"结婴丹丹方","t":"道具","l":"4"},{"id":2022084,"n":"结晶醍醐宝典(人道)","t":"道具","l":"4"},{"id":2022085,"n":"结晶醍醐宝典(地道)","t":"道具","l":"5"},{"id":2022086,"n":"结晶醍醐宝典(天道)","t":"道具","l":"6"},{"id":1011975,"n":"结神丸","t":"丹符","l":"4"},{"id":5111101,"n":"绕指柔","t":"材料","l":"4"},{"id":7000206,"n":"绘符胡萝卜","t":"丹符","l":"6"},{"id":1041086,"n":"绛云花","t":"丹符","l":"6"},{"id":1041087,"n":"绛云花","t":"丹符","l":"6"},{"id":1041088,"n":"绛云花","t":"丹符","l":"6"},{"id":1041089,"n":"绛云花","t":"丹符","l":"6"},{"id":1041090,"n":"绛云花","t":"丹符","l":"6"},{"id":1041091,"n":"绛云花","t":"丹符","l":"6"},{"id":1041092,"n":"绛云花","t":"丹符","l":"6"},{"id":1041093,"n":"绛云花","t":"丹符","l":"6"},{"id":1041094,"n":"绛云花","t":"丹符","l":"6"},{"id":1041095,"n":"绛云花","t":"丹符","l":"6"},{"id":1041096,"n":"绛云花","t":"丹符","l":"6"},{"id":1041097,"n":"绛云花","t":"丹符","l":"6"},{"id":1041098,"n":"绛云花","t":"丹符","l":"6"},{"id":1041099,"n":"绛云花","t":"丹符","l":"6"},{"id":1041100,"n":"绛云花","t":"丹符","l":"6"},{"id":3021196,"n":"绛晶异卵","t":"装备","l":"6"},{"id":6082045,"n":"绝·凶卫符","t":"丹符","l":"4"},{"id":6082055,"n":"绝·拘灵符","t":"丹符","l":"4"},{"id":6082035,"n":"绝·灵盾符","t":"丹符","l":"4"},{"id":6082025,"n":"绝·迅雷符","t":"丹符","l":"4"},{"id":5081655,"n":"绝地乌焱","t":"材料","l":"4"},{"id":5121141,"n":"绝尘面","t":"材料","l":"5"},{"id":5051017,"n":"绝神砂","t":"道具","l":"6"},{"id":5081085,"n":"绮罗幽香","t":"材料","l":"5"},{"id":5081695,"n":"绿松竹叶","t":"材料","l":"6"},{"id":7000158,"n":"绿竹片","t":"道具","l":"5"},{"id":8104204,"n":"绿色莲子","t":"道具","l":"6"},{"id":5201101,"n":"缝坤乳","t":"材料","l":"5"},{"id":8103602,"n":"缠丝百结·捭阖","t":"装备","l":"6"},{"id":8103601,"n":"缠丝百结·纵横","t":"装备","l":"6"},{"id":8103603,"n":"缠丝百结·聚灵","t":"装备","l":"6"},{"id":8103604,"n":"缠丝百结·连理","t":"装备","l":"6"},{"id":8103605,"n":"缠丝百结·铭记","t":"装备","l":"6"},{"id":5281104,"n":"罪骨幻精","t":"材料","l":"4"},{"id":6171304,"n":"罪骨幻精鉴识","t":"道具","l":"4"},{"id":5081305,"n":"羊脂昊玉","t":"材料","l":"4"},{"id":6051581,"n":"羽化丹丹方","t":"道具","l":"6"},{"id":2022093,"n":"羽化醍醐宝典(人道)","t":"道具","l":"4"},{"id":2022094,"n":"羽化醍醐宝典(地道)","t":"道具","l":"5"},{"id":2022095,"n":"羽化醍醐宝典(天道)","t":"道具","l":"6"},{"id":5281102,"n":"羽缕萝精","t":"材料","l":"2"},{"id":6171302,"n":"羽缕萝精鉴识","t":"道具","l":"2"},{"id":5072085,"n":"翠绿道界石","t":"材料","l":"3"},{"id":6161013,"n":"翼望自悠","t":"特殊","l":"3"},{"id":7031013,"n":"翼望自悠","t":"特殊","l":"3"},{"id":5021053,"n":"老树皮","t":"材料","l":"4"},{"id":1011845,"n":"聚气丸","t":"丹符","l":"3"},{"id":6051061,"n":"聚气丹丹方","t":"道具","l":"2"},{"id":6052031,"n":"聚气丹丹方","t":"道具","l":"5"},{"id":6052032,"n":"聚气丹丹方","t":"道具","l":"5"},{"id":6052033,"n":"聚气丹丹方","t":"道具","l":"5"},{"id":6052034,"n":"聚气丹丹方","t":"道具","l":"5"},{"id":6052035,"n":"聚气丹丹方","t":"道具","l":"5"},{"id":6051471,"n":"聚灵丹丹方","t":"道具","l":"4"},{"id":5031676,"n":"聚灵天浆壳","t":"材料","l":"6"},{"id":2021666,"n":"聚灵天浆壳药谱","t":"道具","l":"5"},{"id":5031355,"n":"聚灵彩莲","t":"材料","l":"4"},{"id":2021354,"n":"聚灵彩莲药谱","t":"道具","l":"3"},{"id":5021564,"n":"聚雷灵草","t":"材料","l":"2"},{"id":5021354,"n":"聚雷重鳞","t":"材料","l":"5"},{"id":5031445,"n":"聚雷锦葵","t":"材料","l":"5"},{"id":2021435,"n":"聚雷锦葵药谱","t":"道具","l":"4"},{"id":8103401,"n":"胧虚玉版","t":"道具","l":"3"},{"id":5031294,"n":"胭脂安息香","t":"材料","l":"4"},{"id":2021284,"n":"胭脂安息香药谱","t":"道具","l":"3"},{"id":7000205,"n":"脉石胡萝卜","t":"丹符","l":"6"},{"id":2833781,"n":"腑主神舍","t":"道具","l":"6"},{"id":8103701,"n":"臻贝","t":"道具","l":"5"},{"id":6221022,"n":"舞干戚","t":"特殊","l":"2"},{"id":7091022,"n":"舞干戚","t":"特殊","l":"2"},{"id":5021463,"n":"良品悟心砂","t":"材料","l":"2"},{"id":6440034,"n":"良品沉木宝箱","t":"道具","l":"4"},{"id":5021473,"n":"良品炼神璃","t":"材料","l":"2"},{"id":5021734,"n":"良品炼魂玉","t":"材料","l":"3"},{"id":6440036,"n":"良品玄晶宝箱","t":"道具","l":"6"},{"id":6440035,"n":"良品精金宝箱","t":"道具","l":"5"},{"id":7000300,"n":"色泽怪异的道心果","t":"道具","l":"5"},{"id":5021574,"n":"艳丽的宝石","t":"材料","l":"4"},{"id":7000412,"n":"芦花王的羽毛","t":"道具","l":"6"},{"id":8104031,"n":"花玉·玑","t":"道具","l":"5"},{"id":8104030,"n":"花玉·璇","t":"道具","l":"5"},{"id":6082048,"n":"苍·凶卫符","t":"丹符","l":"6"},{"id":6082058,"n":"苍·拘灵符","t":"丹符","l":"6"},{"id":6082038,"n":"苍·灵盾符","t":"丹符","l":"6"},{"id":6082028,"n":"苍·迅雷符","t":"丹符","l":"6"},{"id":5021604,"n":"苍泽杖","t":"材料","l":"1"},{"id":6181014,"n":"苍野","t":"特殊","l":"4"},{"id":7051014,"n":"苍野","t":"特殊","l":"4"},{"id":5241102,"n":"苍雷焦铁","t":"材料","l":"2"},{"id":5301104,"n":"苍雷焦铁","t":"材料","l":"5"},{"id":5121131,"n":"苍鸣磬","t":"材料","l":"5"},{"id":5072105,"n":"苍黄道界石","t":"材料","l":"3"},{"id":7000406,"n":"苏墨白的棋子","t":"道具","l":"6"},{"id":7000415,"n":"茗雪的笛子","t":"道具","l":"6"},{"id":5031071,"n":"茯神","t":"材料","l":"2"},{"id":2021042,"n":"茯神药谱","t":"道具","l":"1"},{"id":6051261,"n":"茯苓丹丹方","t":"道具","l":"4"},{"id":5081185,"n":"荆棘血藤","t":"材料","l":"5"},{"id":3031101,"n":"荒炎号角","t":"装备","l":"5"},{"id":6181110,"n":"荒炎号角炼器谱","t":"道具","l":"5"},{"id":8103411,"n":"荒角碧游鲲","t":"装备","l":"6"},{"id":5031203,"n":"荨苎麻","t":"材料","l":"3"},{"id":2021183,"n":"荨苎麻药谱","t":"道具","l":"2"},{"id":7000108,"n":"药余丹铅","t":"道具","l":"5"},{"id":1051296,"n":"药材通论（一）","t":"道具","l":"2"},{"id":1051316,"n":"药材通论（三）","t":"道具","l":"4"},{"id":1051306,"n":"药材通论（二）","t":"道具","l":"3"},{"id":1051326,"n":"药材通论（四）","t":"道具","l":"5"},{"id":1051336,"n":"药材通论（终）","t":"道具","l":"6"},{"id":5031556,"n":"萝藦白麻头","t":"材料","l":"6"},{"id":2021546,"n":"萝藦白麻头药谱","t":"道具","l":"5"},{"id":6161015,"n":"落雪芙蓉琴","t":"特殊","l":"5"},{"id":7031015,"n":"落雪芙蓉琴","t":"特殊","l":"5"},{"id":5081015,"n":"葬沙骨","t":"材料","l":"5"},{"id":6051121,"n":"蓄力丹丹方","t":"道具","l":"2"},{"id":1011955,"n":"蓄血丸","t":"丹符","l":"4"},{"id":8103541,"n":"蓝色宝珠","t":"道具","l":"5"},{"id":8104206,"n":"蓝色莲子","t":"道具","l":"6"},{"id":5081455,"n":"蕴仙芝","t":"材料","l":"6"},{"id":5061046,"n":"蕴灵果","t":"材料","l":"6"},{"id":1011945,"n":"蕴血丸","t":"丹符","l":"3"},{"id":6051401,"n":"蕴魂丹丹方","t":"道具","l":"3"},{"id":5031516,"n":"蕴魂蒲阳","t":"材料","l":"6"},{"id":2021506,"n":"蕴魂蒲阳药谱","t":"道具","l":"5"},{"id":7000604,"n":"薄册","t":"道具","l":"5"},{"id":5221101,"n":"虹氤阳火","t":"材料","l":"1"},{"id":1082012,"n":"蚀心漆牌","t":"道具","l":"6"},{"id":5081175,"n":"蚀心菇","t":"材料","l":"5"},{"id":6221034,"n":"蚕神","t":"特殊","l":"4"},{"id":7091034,"n":"蚕神","t":"特殊","l":"4"},{"id":5021022,"n":"蛇胆","t":"材料","l":"2"},{"id":5082016,"n":"蛟龙神魂","t":"材料","l":"6"},{"id":5081635,"n":"蜃气珠","t":"材料","l":"4"},{"id":7000066,"n":"蜃灵珠","t":"道具","l":"6"},{"id":6051201,"n":"蜕骨丹丹方","t":"道具","l":"4"},{"id":1011925,"n":"融灵丸","t":"丹符","l":"3"},{"id":6051381,"n":"融灵丹丹方","t":"道具","l":"3"},{"id":6051041,"n":"融血丹丹方","t":"道具","l":"5"},{"id":5031385,"n":"融血阳芝","t":"材料","l":"5"},{"id":2021375,"n":"融血阳芝药谱","t":"道具","l":"4"},{"id":1041071,"n":"蟠桃果","t":"丹符","l":"6"},{"id":1041072,"n":"蟠桃果","t":"丹符","l":"6"},{"id":1041073,"n":"蟠桃果","t":"丹符","l":"6"},{"id":1041074,"n":"蟠桃果","t":"丹符","l":"6"},{"id":1041075,"n":"蟠桃果","t":"丹符","l":"6"},{"id":1041076,"n":"蟠桃果","t":"丹符","l":"6"},{"id":1041077,"n":"蟠桃果","t":"丹符","l":"6"},{"id":1041078,"n":"蟠桃果","t":"丹符","l":"6"},{"id":1041079,"n":"蟠桃果","t":"丹符","l":"6"},{"id":1041080,"n":"蟠桃果","t":"丹符","l":"6"},{"id":1041081,"n":"蟠桃果","t":"丹符","l":"6"},{"id":1041082,"n":"蟠桃果","t":"丹符","l":"6"},{"id":1041083,"n":"蟠桃果","t":"丹符","l":"6"},{"id":1041084,"n":"蟠桃果","t":"丹符","l":"6"},{"id":1041085,"n":"蟠桃果","t":"丹符","l":"6"},{"id":5341901,"n":"血叶金","t":"材料","l":"5"},{"id":7000705,"n":"血微的书信","t":"道具","l":"5"},{"id":1081001,"n":"血涂花","t":"丹符","l":"4"},{"id":6051161,"n":"血煞破阳丹丹方","t":"道具","l":"6"},{"id":5021062,"n":"血玉","t":"材料","l":"1"},{"id":3031104,"n":"血纹假面","t":"装备","l":"5"},{"id":6181410,"n":"血纹假面炼器谱","t":"道具","l":"5"},{"id":5031325,"n":"血莱菔花","t":"材料","l":"4"},{"id":2021324,"n":"血莱菔花药谱","t":"道具","l":"3"},{"id":5301105,"n":"血蕊花酿","t":"材料","l":"5"},{"id":6052041,"n":"血阳丹丹方","t":"道具","l":"5"},{"id":6052042,"n":"血阳丹丹方","t":"道具","l":"5"},{"id":6052043,"n":"血阳丹丹方","t":"道具","l":"5"},{"id":6052044,"n":"血阳丹丹方","t":"道具","l":"5"},{"id":6052045,"n":"血阳丹丹方","t":"道具","l":"5"},{"id":5021072,"n":"血骨","t":"材料","l":"2"},{"id":5031405,"n":"血魂麝香","t":"材料","l":"5"},{"id":2021395,"n":"血魂麝香药谱","t":"道具","l":"4"},{"id":7000707,"n":"行纪残页","t":"道具","l":"3"},{"id":3041001,"n":"衣服","t":"装备","l":"4"},{"id":3041002,"n":"衣服","t":"装备","l":"4"},{"id":3041003,"n":"衣服","t":"装备","l":"4"},{"id":3041004,"n":"衣服","t":"装备","l":"4"},{"id":3041005,"n":"衣服","t":"装备","l":"4"},{"id":3041006,"n":"衣服","t":"装备","l":"4"},{"id":3041007,"n":"衣服","t":"装备","l":"4"},{"id":3041008,"n":"衣服","t":"装备","l":"4"},{"id":3041009,"n":"衣服","t":"装备","l":"4"},{"id":3041010,"n":"衣服","t":"装备","l":"4"},{"id":3041011,"n":"衣服","t":"装备","l":"4"},{"id":3041012,"n":"衣服","t":"装备","l":"4"},{"id":3041013,"n":"衣服","t":"装备","l":"4"},{"id":3041014,"n":"衣服","t":"装备","l":"4"},{"id":3041015,"n":"衣服","t":"装备","l":"4"},{"id":3041016,"n":"衣服","t":"装备","l":"4"},{"id":3041017,"n":"衣服","t":"装备","l":"4"},{"id":3041018,"n":"衣服","t":"装备","l":"4"},{"id":3041019,"n":"衣服","t":"装备","l":"4"},{"id":3041020,"n":"衣服","t":"装备","l":"4"},{"id":3041021,"n":"衣服","t":"装备","l":"4"},{"id":3041022,"n":"衣服","t":"装备","l":"4"},{"id":3041023,"n":"衣服","t":"装备","l":"4"},{"id":3041024,"n":"衣服","t":"装备","l":"4"},{"id":3041025,"n":"衣服","t":"装备","l":"4"},{"id":3041026,"n":"衣服","t":"装备","l":"4"},{"id":3041027,"n":"衣服","t":"装备","l":"4"},{"id":3041028,"n":"衣服","t":"装备","l":"4"},{"id":3041029,"n":"衣服","t":"装备","l":"4"},{"id":3041030,"n":"衣服","t":"装备","l":"4"},{"id":3041031,"n":"衣服","t":"装备","l":"4"},{"id":3041032,"n":"衣服","t":"装备","l":"4"},{"id":3041033,"n":"衣服","t":"装备","l":"4"},{"id":3041034,"n":"衣服","t":"装备","l":"4"},{"id":3041035,"n":"衣服","t":"装备","l":"4"},{"id":3041036,"n":"衣服","t":"装备","l":"4"},{"id":3041037,"n":"衣服","t":"装备","l":"4"},{"id":3041038,"n":"衣服","t":"装备","l":"4"},{"id":3041039,"n":"衣服","t":"装备","l":"4"},{"id":3041040,"n":"衣服","t":"装备","l":"4"},{"id":3041041,"n":"衣服","t":"装备","l":"4"},{"id":3041042,"n":"衣服","t":"装备","l":"4"},{"id":3041043,"n":"衣服","t":"装备","l":"4"},{"id":3041044,"n":"衣服","t":"装备","l":"4"},{"id":3041045,"n":"衣服","t":"装备","l":"4"},{"id":3041046,"n":"衣服","t":"装备","l":"4"},{"id":3041047,"n":"衣服","t":"装备","l":"4"},{"id":3041048,"n":"衣服","t":"装备","l":"4"},{"id":3041049,"n":"衣服","t":"装备","l":"4"},{"id":3041050,"n":"衣服","t":"装备","l":"4"},{"id":3041051,"n":"衣服","t":"装备","l":"4"},{"id":3041052,"n":"衣服","t":"装备","l":"4"},{"id":3041053,"n":"衣服","t":"装备","l":"4"},{"id":3041054,"n":"衣服","t":"装备","l":"4"},{"id":3041055,"n":"衣服","t":"装备","l":"4"},{"id":3041056,"n":"衣服","t":"装备","l":"4"},{"id":3041057,"n":"衣服","t":"装备","l":"4"},{"id":3041058,"n":"衣服","t":"装备","l":"4"},{"id":3041059,"n":"衣服","t":"装备","l":"4"},{"id":3041060,"n":"衣服","t":"装备","l":"4"},{"id":3041061,"n":"衣服","t":"装备","l":"4"},{"id":3041062,"n":"衣服","t":"装备","l":"4"},{"id":3041063,"n":"衣服","t":"装备","l":"4"},{"id":3041064,"n":"衣服","t":"装备","l":"4"},{"id":3041065,"n":"衣服","t":"装备","l":"4"},{"id":3041066,"n":"衣服","t":"装备","l":"4"},{"id":3041067,"n":"衣服","t":"装备","l":"4"},{"id":3041068,"n":"衣服","t":"装备","l":"4"},{"id":3041069,"n":"衣服","t":"装备","l":"4"},{"id":3041070,"n":"衣服","t":"装备","l":"4"},{"id":3041071,"n":"衣服","t":"装备","l":"4"},{"id":3041072,"n":"衣服","t":"装备","l":"4"},{"id":3041073,"n":"衣服","t":"装备","l":"4"},{"id":3041074,"n":"衣服","t":"装备","l":"4"},{"id":3041075,"n":"衣服","t":"装备","l":"4"},{"id":3041076,"n":"衣服","t":"装备","l":"4"},{"id":3041077,"n":"衣服","t":"装备","l":"4"},{"id":3041078,"n":"衣服","t":"装备","l":"4"},{"id":3041079,"n":"衣服","t":"装备","l":"4"},{"id":3041080,"n":"衣服","t":"装备","l":"4"},{"id":3041081,"n":"衣服","t":"装备","l":"4"},{"id":3041082,"n":"衣服","t":"装备","l":"4"},{"id":3041083,"n":"衣服","t":"装备","l":"4"},{"id":3041084,"n":"衣服","t":"装备","l":"4"},{"id":3041085,"n":"衣服","t":"装备","l":"4"},{"id":3041086,"n":"衣服","t":"装备","l":"4"},{"id":3041087,"n":"衣服","t":"装备","l":"4"},{"id":3041088,"n":"衣服","t":"装备","l":"4"},{"id":3041089,"n":"衣服","t":"装备","l":"4"},{"id":3041090,"n":"衣服","t":"装备","l":"4"},{"id":3041091,"n":"衣服","t":"装备","l":"5"},{"id":3041092,"n":"衣服","t":"装备","l":"5"},{"id":3041093,"n":"衣服","t":"装备","l":"5"},{"id":3041094,"n":"衣服","t":"装备","l":"5"},{"id":3041095,"n":"衣服","t":"装备","l":"5"},{"id":3041096,"n":"衣服","t":"装备","l":"5"},{"id":3041097,"n":"衣服","t":"装备","l":"5"},{"id":3041098,"n":"衣服","t":"装备","l":"5"},{"id":3041099,"n":"衣服","t":"装备","l":"5"},{"id":3041100,"n":"衣服","t":"装备","l":"5"},{"id":3041101,"n":"衣服","t":"装备","l":"5"},{"id":3041102,"n":"衣服","t":"装备","l":"5"},{"id":3041103,"n":"衣服","t":"装备","l":"5"},{"id":3041104,"n":"衣服","t":"装备","l":"5"},{"id":3041105,"n":"衣服","t":"装备","l":"5"},{"id":3041106,"n":"衣服","t":"装备","l":"5"},{"id":3041107,"n":"衣服","t":"装备","l":"5"},{"id":3041108,"n":"衣服","t":"装备","l":"5"},{"id":3041109,"n":"衣服","t":"装备","l":"5"},{"id":3041110,"n":"衣服","t":"装备","l":"5"},{"id":3041111,"n":"衣服","t":"装备","l":"5"},{"id":3041112,"n":"衣服","t":"装备","l":"5"},{"id":3041113,"n":"衣服","t":"装备","l":"5"},{"id":3041114,"n":"衣服","t":"装备","l":"5"},{"id":3041115,"n":"衣服","t":"装备","l":"5"},{"id":3041116,"n":"衣服","t":"装备","l":"5"},{"id":3041117,"n":"衣服","t":"装备","l":"5"},{"id":3041118,"n":"衣服","t":"装备","l":"5"},{"id":3041119,"n":"衣服","t":"装备","l":"5"},{"id":3041120,"n":"衣服","t":"装备","l":"5"},{"id":3041121,"n":"衣服","t":"装备","l":"5"},{"id":3041122,"n":"衣服","t":"装备","l":"5"},{"id":3041123,"n":"衣服","t":"装备","l":"5"},{"id":3041124,"n":"衣服","t":"装备","l":"5"},{"id":3041125,"n":"衣服","t":"装备","l":"5"},{"id":3041126,"n":"衣服","t":"装备","l":"5"},{"id":3041127,"n":"衣服","t":"装备","l":"5"},{"id":3041128,"n":"衣服","t":"装备","l":"5"},{"id":3041129,"n":"衣服","t":"装备","l":"5"},{"id":3041130,"n":"衣服","t":"装备","l":"5"},{"id":3041131,"n":"衣服","t":"装备","l":"5"},{"id":3041132,"n":"衣服","t":"装备","l":"5"},{"id":3041133,"n":"衣服","t":"装备","l":"5"},{"id":3041134,"n":"衣服","t":"装备","l":"5"},{"id":3041135,"n":"衣服","t":"装备","l":"5"},{"id":3041136,"n":"衣服","t":"装备","l":"5"},{"id":3041137,"n":"衣服","t":"装备","l":"5"},{"id":3041138,"n":"衣服","t":"装备","l":"5"},{"id":3041139,"n":"衣服","t":"装备","l":"5"},{"id":3041140,"n":"衣服","t":"装备","l":"5"},{"id":3041141,"n":"衣服","t":"装备","l":"5"},{"id":3042001,"n":"衣服","t":"装备","l":"4"},{"id":3042002,"n":"衣服","t":"装备","l":"4"},{"id":3042003,"n":"衣服","t":"装备","l":"4"},{"id":3042004,"n":"衣服","t":"装备","l":"4"},{"id":3042005,"n":"衣服","t":"装备","l":"4"},{"id":3042006,"n":"衣服","t":"装备","l":"4"},{"id":3042007,"n":"衣服","t":"装备","l":"4"},{"id":3042008,"n":"衣服","t":"装备","l":"4"},{"id":3042009,"n":"衣服","t":"装备","l":"4"},{"id":3042010,"n":"衣服","t":"装备","l":"4"},{"id":3042011,"n":"衣服","t":"装备","l":"4"},{"id":3042012,"n":"衣服","t":"装备","l":"4"},{"id":3042013,"n":"衣服","t":"装备","l":"4"},{"id":3042014,"n":"衣服","t":"装备","l":"4"},{"id":3042015,"n":"衣服","t":"装备","l":"4"},{"id":3042016,"n":"衣服","t":"装备","l":"4"},{"id":3042017,"n":"衣服","t":"装备","l":"4"},{"id":3042018,"n":"衣服","t":"装备","l":"4"},{"id":3042019,"n":"衣服","t":"装备","l":"4"},{"id":3042020,"n":"衣服","t":"装备","l":"4"},{"id":3042021,"n":"衣服","t":"装备","l":"4"},{"id":3042022,"n":"衣服","t":"装备","l":"4"},{"id":3042023,"n":"衣服","t":"装备","l":"4"},{"id":3042024,"n":"衣服","t":"装备","l":"4"},{"id":3042025,"n":"衣服","t":"装备","l":"4"},{"id":3042026,"n":"衣服","t":"装备","l":"4"},{"id":3042027,"n":"衣服","t":"装备","l":"4"},{"id":3042028,"n":"衣服","t":"装备","l":"4"},{"id":3042029,"n":"衣服","t":"装备","l":"4"},{"id":3042030,"n":"衣服","t":"装备","l":"4"},{"id":3042031,"n":"衣服","t":"装备","l":"4"},{"id":3042032,"n":"衣服","t":"装备","l":"4"},{"id":3042033,"n":"衣服","t":"装备","l":"4"},{"id":3042034,"n":"衣服","t":"装备","l":"4"},{"id":3042035,"n":"衣服","t":"装备","l":"4"},{"id":3042036,"n":"衣服","t":"装备","l":"4"},{"id":3042037,"n":"衣服","t":"装备","l":"4"},{"id":3042038,"n":"衣服","t":"装备","l":"4"},{"id":3042039,"n":"衣服","t":"装备","l":"4"},{"id":3042040,"n":"衣服","t":"装备","l":"4"},{"id":3042041,"n":"衣服","t":"装备","l":"4"},{"id":3042042,"n":"衣服","t":"装备","l":"4"},{"id":3042043,"n":"衣服","t":"装备","l":"4"},{"id":3042044,"n":"衣服","t":"装备","l":"4"},{"id":3042045,"n":"衣服","t":"装备","l":"4"},{"id":3042046,"n":"衣服","t":"装备","l":"4"},{"id":3042047,"n":"衣服","t":"装备","l":"4"},{"id":3042048,"n":"衣服","t":"装备","l":"4"},{"id":3042049,"n":"衣服","t":"装备","l":"4"},{"id":3042050,"n":"衣服","t":"装备","l":"4"},{"id":3042051,"n":"衣服","t":"装备","l":"4"},{"id":3042052,"n":"衣服","t":"装备","l":"4"},{"id":3042053,"n":"衣服","t":"装备","l":"4"},{"id":3042054,"n":"衣服","t":"装备","l":"4"},{"id":3042055,"n":"衣服","t":"装备","l":"4"},{"id":3042056,"n":"衣服","t":"装备","l":"4"},{"id":3042057,"n":"衣服","t":"装备","l":"4"},{"id":3042058,"n":"衣服","t":"装备","l":"4"},{"id":3042059,"n":"衣服","t":"装备","l":"4"},{"id":3042060,"n":"衣服","t":"装备","l":"4"},{"id":3042061,"n":"衣服","t":"装备","l":"4"},{"id":3042062,"n":"衣服","t":"装备","l":"4"},{"id":3042063,"n":"衣服","t":"装备","l":"4"},{"id":3042064,"n":"衣服","t":"装备","l":"4"},{"id":3042065,"n":"衣服","t":"装备","l":"4"},{"id":3042066,"n":"衣服","t":"装备","l":"4"},{"id":3042067,"n":"衣服","t":"装备","l":"4"},{"id":3042068,"n":"衣服","t":"装备","l":"4"},{"id":3042069,"n":"衣服","t":"装备","l":"4"},{"id":3042070,"n":"衣服","t":"装备","l":"4"},{"id":3042071,"n":"衣服","t":"装备","l":"4"},{"id":3042072,"n":"衣服","t":"装备","l":"4"},{"id":3042073,"n":"衣服","t":"装备","l":"4"},{"id":3042074,"n":"衣服","t":"装备","l":"4"},{"id":3042075,"n":"衣服","t":"装备","l":"4"},{"id":3042076,"n":"衣服","t":"装备","l":"4"},{"id":3042077,"n":"衣服","t":"装备","l":"4"},{"id":3042078,"n":"衣服","t":"装备","l":"4"},{"id":3042079,"n":"衣服","t":"装备","l":"4"},{"id":3042080,"n":"衣服","t":"装备","l":"4"},{"id":3042081,"n":"衣服","t":"装备","l":"4"},{"id":3042082,"n":"衣服","t":"装备","l":"4"},{"id":3042083,"n":"衣服","t":"装备","l":"4"},{"id":3042084,"n":"衣服","t":"装备","l":"4"},{"id":3042085,"n":"衣服","t":"装备","l":"4"},{"id":3042086,"n":"衣服","t":"装备","l":"4"},{"id":3042087,"n":"衣服","t":"装备","l":"4"},{"id":3042088,"n":"衣服","t":"装备","l":"4"},{"id":3042089,"n":"衣服","t":"装备","l":"4"},{"id":3042090,"n":"衣服","t":"装备","l":"4"},{"id":3042091,"n":"衣服","t":"装备","l":"5"},{"id":3042092,"n":"衣服","t":"装备","l":"5"},{"id":3042093,"n":"衣服","t":"装备","l":"5"},{"id":3042094,"n":"衣服","t":"装备","l":"5"},{"id":3042095,"n":"衣服","t":"装备","l":"5"},{"id":3042096,"n":"衣服","t":"装备","l":"5"},{"id":3042097,"n":"衣服","t":"装备","l":"5"},{"id":3042098,"n":"衣服","t":"装备","l":"5"},{"id":3042099,"n":"衣服","t":"装备","l":"5"},{"id":3042100,"n":"衣服","t":"装备","l":"5"},{"id":3042101,"n":"衣服","t":"装备","l":"5"},{"id":3042102,"n":"衣服","t":"装备","l":"5"},{"id":3042103,"n":"衣服","t":"装备","l":"5"},{"id":3042104,"n":"衣服","t":"装备","l":"5"},{"id":3042105,"n":"衣服","t":"装备","l":"5"},{"id":3042106,"n":"衣服","t":"装备","l":"5"},{"id":3042107,"n":"衣服","t":"装备","l":"5"},{"id":3042108,"n":"衣服","t":"装备","l":"5"},{"id":3042109,"n":"衣服","t":"装备","l":"5"},{"id":3042110,"n":"衣服","t":"装备","l":"5"},{"id":3042111,"n":"衣服","t":"装备","l":"5"},{"id":3042112,"n":"衣服","t":"装备","l":"5"},{"id":3042113,"n":"衣服","t":"装备","l":"5"},{"id":3042114,"n":"衣服","t":"装备","l":"5"},{"id":3042115,"n":"衣服","t":"装备","l":"5"},{"id":3042116,"n":"衣服","t":"装备","l":"5"},{"id":3042117,"n":"衣服","t":"装备","l":"5"},{"id":3042118,"n":"衣服","t":"装备","l":"5"},{"id":3042119,"n":"衣服","t":"装备","l":"5"},{"id":3042120,"n":"衣服","t":"装备","l":"5"},{"id":3042121,"n":"衣服","t":"装备","l":"5"},{"id":3042122,"n":"衣服","t":"装备","l":"5"},{"id":3042123,"n":"衣服","t":"装备","l":"5"},{"id":3042124,"n":"衣服","t":"装备","l":"5"},{"id":3042125,"n":"衣服","t":"装备","l":"5"},{"id":3042126,"n":"衣服","t":"装备","l":"5"},{"id":3042127,"n":"衣服","t":"装备","l":"5"},{"id":3042128,"n":"衣服","t":"装备","l":"5"},{"id":3042129,"n":"衣服","t":"装备","l":"5"},{"id":3042130,"n":"衣服","t":"装备","l":"5"},{"id":3042131,"n":"衣服","t":"装备","l":"5"},{"id":3042132,"n":"衣服","t":"装备","l":"5"},{"id":3042133,"n":"衣服","t":"装备","l":"5"},{"id":3042134,"n":"衣服","t":"装备","l":"5"},{"id":3042135,"n":"衣服","t":"装备","l":"5"},{"id":3042136,"n":"衣服","t":"装备","l":"5"},{"id":3042137,"n":"衣服","t":"装备","l":"5"},{"id":3042138,"n":"衣服","t":"装备","l":"5"},{"id":3042139,"n":"衣服","t":"装备","l":"5"},{"id":3042140,"n":"衣服","t":"装备","l":"5"},{"id":3042141,"n":"衣服","t":"装备","l":"5"},{"id":3042142,"n":"衣服","t":"装备","l":"5"},{"id":6051251,"n":"补天丹丹方","t":"道具","l":"3"},{"id":1082002,"n":"访胜灵签","t":"道具","l":"6"},{"id":7000023,"n":"诗梦镜","t":"特殊","l":"6"},{"id":6083060,"n":"诱兽符","t":"丹符","l":"5"},{"id":6093060,"n":"诱兽符图谱","t":"道具","l":"5"},{"id":5031395,"n":"谷箻桑","t":"材料","l":"5"},{"id":2021385,"n":"谷箻桑药谱","t":"道具","l":"4"},{"id":5121181,"n":"贪恶玺","t":"材料","l":"5"},{"id":6061131,"n":"赤寒丹炉","t":"道具","l":"4"},{"id":6191013,"n":"赤景钟","t":"特殊","l":"3"},{"id":7061013,"n":"赤景钟","t":"特殊","l":"3"},{"id":5251104,"n":"赤棠鲸骨","t":"材料","l":"4"},{"id":6151015,"n":"赤灵","t":"特殊","l":"5"},{"id":7021015,"n":"赤灵","t":"特殊","l":"5"},{"id":5031213,"n":"赤灵荆","t":"材料","l":"3"},{"id":2021193,"n":"赤灵荆药谱","t":"道具","l":"2"},{"id":5342101,"n":"赤玄金","t":"材料","l":"5"},{"id":6061101,"n":"赤益丹炉","t":"道具","l":"3"},{"id":5031051,"n":"赤精草","t":"材料","l":"2"},{"id":2021022,"n":"赤精草药谱","t":"道具","l":"1"},{"id":5072075,"n":"赤红道界石","t":"材料","l":"3"},{"id":5301109,"n":"赤血凝珠","t":"材料","l":"5"},{"id":6051131,"n":"赤阳丹丹方","t":"道具","l":"3"},{"id":5031546,"n":"赤雷紫晶","t":"材料","l":"6"},{"id":2021536,"n":"赤雷紫晶药谱","t":"道具","l":"5"},{"id":1081010,"n":"赤鬼花","t":"丹符","l":"6"},{"id":5031345,"n":"赤魂玫瑰","t":"材料","l":"4"},{"id":2021344,"n":"赤魂玫瑰药谱","t":"道具","l":"3"},{"id":1041041,"n":"赤鳞果","t":"丹符","l":"6"},{"id":1041042,"n":"赤鳞果","t":"丹符","l":"6"},{"id":1041043,"n":"赤鳞果","t":"丹符","l":"6"},{"id":1041044,"n":"赤鳞果","t":"丹符","l":"6"},{"id":1041045,"n":"赤鳞果","t":"丹符","l":"6"},{"id":1041046,"n":"赤鳞果","t":"丹符","l":"6"},{"id":1041047,"n":"赤鳞果","t":"丹符","l":"6"},{"id":1041048,"n":"赤鳞果","t":"丹符","l":"6"},{"id":1041049,"n":"赤鳞果","t":"丹符","l":"6"},{"id":1041050,"n":"赤鳞果","t":"丹符","l":"6"},{"id":1041051,"n":"赤鳞果","t":"丹符","l":"6"},{"id":1041052,"n":"赤鳞果","t":"丹符","l":"6"},{"id":1041053,"n":"赤鳞果","t":"丹符","l":"6"},{"id":1041054,"n":"赤鳞果","t":"丹符","l":"6"},{"id":1041055,"n":"赤鳞果","t":"丹符","l":"6"},{"id":7000073,"n":"超级菇","t":"丹符","l":"2"},{"id":7000110,"n":"辟魔","t":"道具","l":"6"},{"id":5251105,"n":"辰火仙骨","t":"材料","l":"5"},{"id":5301103,"n":"辰火硫骨","t":"材料","l":"5"},{"id":6092020,"n":"迅雷符图谱","t":"道具","l":"5"},{"id":5031425,"n":"过江水虞草","t":"材料","l":"5"},{"id":2021415,"n":"过江水虞草药谱","t":"道具","l":"4"},{"id":7000700,"n":"远古残灵","t":"道具","l":"5"},{"id":7000154,"n":"连心结","t":"道具","l":"6"},{"id":7000038,"n":"迷幻岛事件小记","t":"道具","l":"3"},{"id":7000314,"n":"追冥灵签","t":"道具","l":"6"},{"id":1081014,"n":"逆施符","t":"丹符","l":"5"},{"id":6053091,"n":"逆脉丹丹方","t":"道具","l":"5"},{"id":6053092,"n":"逆脉丹丹方","t":"道具","l":"5"},{"id":6053093,"n":"逆脉丹丹方","t":"道具","l":"5"},{"id":6053094,"n":"逆脉丹丹方","t":"道具","l":"5"},{"id":6053095,"n":"逆脉丹丹方","t":"道具","l":"5"},{"id":5231003,"n":"通天柏","t":"材料","l":"5"},{"id":5231105,"n":"通天虬柏","t":"材料","l":"5"},{"id":6171014,"n":"通幽笛","t":"特殊","l":"4"},{"id":7041014,"n":"通幽笛","t":"特殊","l":"4"},{"id":6061091,"n":"通悟丹炉","t":"道具","l":"3"},{"id":6201076,"n":"通灵卣","t":"特殊","l":"6"},{"id":7071076,"n":"通灵卣","t":"特殊","l":"6"},{"id":3021131,"n":"通碧葫芦","t":"装备","l":"4"},{"id":1011905,"n":"通脉丸","t":"丹符","l":"3"},{"id":8103650,"n":"造化丹","t":"道具","l":"6"},{"id":5081505,"n":"造化青莲","t":"材料","l":"4"},{"id":6082049,"n":"道·凶卫符","t":"丹符","l":"6"},{"id":6082059,"n":"道·拘灵符","t":"丹符","l":"6"},{"id":6082039,"n":"道·灵盾符","t":"丹符","l":"6"},{"id":6082029,"n":"道·迅雷符","t":"丹符","l":"6"},{"id":7000030,"n":"道士方玉","t":"道具","l":"3"},{"id":1082011,"n":"道心玉牌","t":"道具","l":"6"},{"id":5082066,"n":"道魂","t":"材料","l":"6"},{"id":3011401,"n":"遮天戒","t":"装备","l":"6"},{"id":7000180,"n":"邓林果实","t":"道具","l":"5"},{"id":6231013,"n":"那父角","t":"特殊","l":"3"},{"id":7101013,"n":"那父角","t":"特殊","l":"3"},{"id":6053081,"n":"邪元丹丹方","t":"道具","l":"5"},{"id":6053082,"n":"邪元丹丹方","t":"道具","l":"5"},{"id":6053083,"n":"邪元丹丹方","t":"道具","l":"5"},{"id":6053084,"n":"邪元丹丹方","t":"道具","l":"5"},{"id":6053085,"n":"邪元丹丹方","t":"道具","l":"5"},{"id":5021654,"n":"邪灵之角","t":"材料","l":"1"},{"id":8104120,"n":"醉佳仙酿","t":"道具","l":"5"},{"id":1081004,"n":"醍醐根","t":"丹符","l":"4"},{"id":5082056,"n":"重明神魂","t":"材料","l":"6"},{"id":6161397,"n":"金丹论（一）","t":"道具","l":"6"},{"id":6161399,"n":"金丹论（三）","t":"道具","l":"6"},{"id":6161398,"n":"金丹论（二）","t":"道具","l":"6"},{"id":6161400,"n":"金丹论（四）","t":"道具","l":"6"},{"id":6161401,"n":"金丹论（终）","t":"道具","l":"6"},{"id":7000153,"n":"金乌玉羽","t":"道具","l":"4"},{"id":6061401,"n":"金刚丹炉","t":"道具","l":"6"},{"id":5061036,"n":"金沉木","t":"材料","l":"6"},{"id":5021394,"n":"金灵粉","t":"材料","l":"4"},{"id":6131016,"n":"金羽","t":"道具","l":"6"},{"id":6061041,"n":"金角丹炉","t":"道具","l":"2"},{"id":5031435,"n":"金阳火榴果","t":"材料","l":"5"},{"id":2021425,"n":"金阳火榴果药谱","t":"道具","l":"4"},{"id":5081885,"n":"银玉叶","t":"材料","l":"4"},{"id":6201055,"n":"错金银云纹犀尊","t":"特殊","l":"5"},{"id":7071055,"n":"错金银云纹犀尊","t":"特殊","l":"5"},{"id":5261101,"n":"镇山青石","t":"材料","l":"1"},{"id":3011041,"n":"镇岳戒","t":"装备","l":"5"},{"id":1081011,"n":"镇灵飞刀","t":"丹符","l":"5"},{"id":6201022,"n":"镇邪神鸟像","t":"特殊","l":"2"},{"id":7071022,"n":"镇邪神鸟像","t":"特殊","l":"2"},{"id":6191012,"n":"镇魂","t":"特殊","l":"2"},{"id":7061012,"n":"镇魂","t":"特殊","l":"2"},{"id":5081435,"n":"镇魂之花","t":"材料","l":"4"},{"id":5031122,"n":"长脑参","t":"材料","l":"2"},{"id":2021102,"n":"长脑参药谱","t":"道具","l":"2"},{"id":3011361,"n":"闪虹戒","t":"装备","l":"5"},{"id":7000060,"n":"问心","t":"道具","l":"3"},{"id":5081355,"n":"阳炎精金","t":"材料","l":"5"},{"id":6061291,"n":"阳王丹炉","t":"道具","l":"5"},{"id":5121182,"n":"阴曲琴","t":"材料","l":"5"},{"id":5341401,"n":"阴极金","t":"材料","l":"5"},{"id":8104401,"n":"阴阳珠","t":"丹符","l":"5"},{"id":5031596,"n":"阴阳迷之花","t":"材料","l":"6"},{"id":2021586,"n":"阴阳迷之花药谱","t":"道具","l":"5"},{"id":2011052,"n":"阴阳（一）","t":"道具","l":"2"},{"id":2011054,"n":"阴阳（三）","t":"道具","l":"4"},{"id":2011053,"n":"阴阳（二）","t":"道具","l":"3"},{"id":2011055,"n":"阴阳（四）","t":"道具","l":"5"},{"id":2011056,"n":"阴阳（终）","t":"道具","l":"6"},{"id":7000706,"n":"阿嬉的书信","t":"道具","l":"4"},{"id":6391016,"n":"阿嬉的来信","t":"道具","l":"6"},{"id":6391026,"n":"阿嬉的纸条","t":"道具","l":"6"},{"id":5082046,"n":"陆吾神魂","t":"材料","l":"6"},{"id":6211012,"n":"陶尊","t":"特殊","l":"2"},{"id":7081012,"n":"陶尊","t":"特殊","l":"2"},{"id":6211035,"n":"陶鹰鼎","t":"特殊","l":"6"},{"id":7081026,"n":"陶鹰鼎","t":"特殊","l":"6"},{"id":7000077,"n":"隐匿丹","t":"丹符","l":"6"},{"id":8103742,"n":"隐秘记事","t":"道具","l":"5"},{"id":1011855,"n":"集气丸","t":"丹符","l":"4"},{"id":6201023,"n":"雍和腾蛇像","t":"特殊","l":"3"},{"id":7071023,"n":"雍和腾蛇像","t":"特殊","l":"3"},{"id":5241101,"n":"雕云赤铜","t":"材料","l":"1"},{"id":6053031,"n":"雪上一枝梅丹方","t":"道具","l":"5"},{"id":6053032,"n":"雪上一枝梅丹方","t":"道具","l":"5"},{"id":6053033,"n":"雪上一枝梅丹方","t":"道具","l":"5"},{"id":6053034,"n":"雪上一枝梅丹方","t":"道具","l":"5"},{"id":6053035,"n":"雪上一枝梅丹方","t":"道具","l":"5"},{"id":7000701,"n":"雪阳之花","t":"道具","l":"5"},{"id":5081985,"n":"雷之本源","t":"材料","l":"6"},{"id":6061261,"n":"雷云丹炉","t":"道具","l":"5"},{"id":5031864,"n":"雷灵斗气","t":"材料","l":"4"},{"id":5031865,"n":"雷灵斗气","t":"材料","l":"5"},{"id":5031866,"n":"雷灵斗气","t":"材料","l":"6"},{"id":5071155,"n":"雷灵斗气碎片","t":"材料","l":"1"},{"id":5031924,"n":"雷灵斗珠","t":"材料","l":"4"},{"id":5031925,"n":"雷灵斗珠","t":"材料","l":"5"},{"id":5031926,"n":"雷灵斗珠","t":"材料","l":"6"},{"id":5071215,"n":"雷灵斗珠碎片","t":"材料","l":"1"},{"id":1051036,"n":"雷灵果","t":"丹符","l":"6"},{"id":5031744,"n":"雷灵气","t":"材料","l":"4"},{"id":5031745,"n":"雷灵气","t":"材料","l":"5"},{"id":5031746,"n":"雷灵气","t":"材料","l":"6"},{"id":5071035,"n":"雷灵气碎片","t":"材料","l":"1"},{"id":5031804,"n":"雷灵珠","t":"材料","l":"4"},{"id":5031805,"n":"雷灵珠","t":"材料","l":"5"},{"id":5031806,"n":"雷灵珠","t":"材料","l":"6"},{"id":5071095,"n":"雷灵珠碎片","t":"材料","l":"1"},{"id":7000046,"n":"雾光丹","t":"丹符","l":"2"},{"id":5231001,"n":"雾蕴桑","t":"材料","l":"2"},{"id":5231103,"n":"雾蕴铁桑","t":"材料","l":"3"},{"id":5031081,"n":"霓裳草","t":"材料","l":"2"},{"id":2021052,"n":"霓裳草药谱","t":"道具","l":"1"},{"id":6061141,"n":"霜焰丹炉","t":"道具","l":"4"},{"id":5082265,"n":"霜花之环","t":"道具","l":"6"},{"id":3031103,"n":"青冥玄钟","t":"装备","l":"5"},{"id":6181310,"n":"青冥玄钟炼器谱","t":"道具","l":"5"},{"id":5081745,"n":"青冥矿","t":"材料","l":"4"},{"id":5221104,"n":"青冥蛊火","t":"材料","l":"4"},{"id":6161402,"n":"青囊集（一）","t":"道具","l":"6"},{"id":6161404,"n":"青囊集（三）","t":"道具","l":"6"},{"id":6161403,"n":"青囊集（二）","t":"道具","l":"6"},{"id":6161405,"n":"青囊集（四）","t":"道具","l":"6"},{"id":6161406,"n":"青囊集（终）","t":"道具","l":"6"},{"id":6061171,"n":"青岩丹炉","t":"道具","l":"4"},{"id":8104100,"n":"青幽·九幻灵根","t":"道具","l":"6"},{"id":8103551,"n":"青影明光","t":"装备","l":"5"},{"id":5021274,"n":"青灵草","t":"材料","l":"1"},{"id":6181013,"n":"青耀","t":"特殊","l":"3"},{"id":7051013,"n":"青耀","t":"特殊","l":"3"},{"id":5021264,"n":"青色妖丹","t":"材料","l":"2"},{"id":8104205,"n":"青色莲子","t":"道具","l":"6"},{"id":6201044,"n":"青铜树","t":"特殊","l":"4"},{"id":7071044,"n":"青铜树","t":"特殊","l":"4"},{"id":5031101,"n":"青须藤","t":"材料","l":"2"},{"id":2021072,"n":"青须藤药谱","t":"道具","l":"1"},{"id":6051631,"n":"青龙丹丹方","t":"道具","l":"4"},{"id":1011915,"n":"顺脉丸","t":"丹符","l":"4"},{"id":5081625,"n":"颜仙草","t":"材料","l":"4"},{"id":5081965,"n":"风之本源","t":"材料","l":"6"},{"id":5121171,"n":"风匿袍","t":"材料","l":"5"},{"id":5021594,"n":"风华的石精","t":"材料","l":"1"},{"id":2824001,"n":"风水图·人","t":"道具","l":"4"},{"id":2824004,"n":"风水图·冥","t":"道具","l":"6"},{"id":2824002,"n":"风水图·地","t":"道具","l":"5"},{"id":2824003,"n":"风水图·天","t":"道具","l":"6"},{"id":1051246,"n":"风水通论","t":"道具","l":"2"},{"id":1051256,"n":"风水通论（一）","t":"道具","l":"3"},{"id":1051276,"n":"风水通论（三）","t":"道具","l":"5"},{"id":1051266,"n":"风水通论（二）","t":"道具","l":"4"},{"id":1051286,"n":"风水通论（终）","t":"道具","l":"6"},{"id":5031874,"n":"风灵斗气","t":"材料","l":"4"},{"id":5031875,"n":"风灵斗气","t":"材料","l":"5"},{"id":5031876,"n":"风灵斗气","t":"材料","l":"6"},{"id":5071165,"n":"风灵斗气碎片","t":"材料","l":"1"},{"id":5031934,"n":"风灵斗珠","t":"材料","l":"4"},{"id":5031935,"n":"风灵斗珠","t":"材料","l":"5"},{"id":5031936,"n":"风灵斗珠","t":"材料","l":"6"},{"id":5071225,"n":"风灵斗珠碎片","t":"材料","l":"1"},{"id":1051046,"n":"风灵果","t":"丹符","l":"6"},{"id":5031754,"n":"风灵气","t":"材料","l":"4"},{"id":5031755,"n":"风灵气","t":"材料","l":"5"},{"id":5031756,"n":"风灵气","t":"材料","l":"6"},{"id":5071045,"n":"风灵气碎片","t":"材料","l":"1"},{"id":5031814,"n":"风灵珠","t":"材料","l":"4"},{"id":5031815,"n":"风灵珠","t":"材料","l":"5"},{"id":5031816,"n":"风灵珠","t":"材料","l":"6"},{"id":5071105,"n":"风灵珠碎片","t":"材料","l":"1"},{"id":5021174,"n":"风玄丝","t":"材料","l":"2"},{"id":6061121,"n":"风益丹炉","t":"道具","l":"3"},{"id":7000181,"n":"风符","t":"道具","l":"5"},{"id":5031706,"n":"风雷梧桐子","t":"材料","l":"6"},{"id":2021696,"n":"风雷梧桐子药谱","t":"道具","l":"5"},{"id":5021144,"n":"风霖露","t":"材料","l":"1"},{"id":5341301,"n":"飘岩金","t":"材料","l":"5"},{"id":3021041,"n":"飞剑","t":"装备","l":"1"},{"id":3021051,"n":"飞剑","t":"装备","l":"2"},{"id":3021061,"n":"飞剑","t":"装备","l":"3"},{"id":3021071,"n":"飞剑","t":"装备","l":"4"},{"id":3021081,"n":"飞剑","t":"装备","l":"5"},{"id":3021091,"n":"飞剑","t":"装备","l":"6"},{"id":2011022,"n":"飞星（一）","t":"道具","l":"2"},{"id":2011024,"n":"飞星（三）","t":"道具","l":"4"},{"id":2011023,"n":"飞星（二）","t":"道具","l":"3"},{"id":2011025,"n":"飞星（四）","t":"道具","l":"5"},{"id":2011026,"n":"飞星（终）","t":"道具","l":"6"},{"id":6171012,"n":"飞罗笛","t":"特殊","l":"2"},{"id":7041012,"n":"飞罗笛","t":"特殊","l":"2"},{"id":3021161,"n":"飞舟","t":"装备","l":"1"},{"id":7000179,"n":"食盒·六合玉籼","t":"道具","l":"5"},{"id":7000188,"n":"饕餮犄角","t":"道具","l":"5"},{"id":6221044,"n":"饿鬼图","t":"特殊","l":"4"},{"id":7091044,"n":"饿鬼图","t":"特殊","l":"4"},{"id":3021011,"n":"驺吾","t":"装备","l":"5"},{"id":5031466,"n":"驻颜果","t":"材料","l":"5"},{"id":2021465,"n":"驻颜果药谱","t":"道具","l":"4"},{"id":6231012,"n":"骨哨","t":"特殊","l":"2"},{"id":7101012,"n":"骨哨","t":"特殊","l":"2"},{"id":5011021,"n":"高级铁矿1","t":"材料","l":"1"},{"id":5011022,"n":"高级铁矿2","t":"材料","l":"2"},{"id":5011023,"n":"高级铁矿3","t":"材料","l":"3"},{"id":5011024,"n":"高级铁矿4","t":"材料","l":"4"},{"id":5011025,"n":"高级铁矿5","t":"材料","l":"5"},{"id":5081095,"n":"鬼哭藤","t":"材料","l":"5"},{"id":1031041,"n":"鬼草赤露","t":"丹符","l":"5"},{"id":6351016,"n":"鬼谷秘卷-本经阴符化神","t":"道具","l":"6"},{"id":5081225,"n":"魂婴果","t":"材料","l":"4"},{"id":7000002,"n":"魂灯秘宝藏宝图","t":"道具","l":"5"},{"id":3011061,"n":"魄温戒","t":"装备","l":"5"},{"id":7000166,"n":"魅壤","t":"道具","l":"5"},{"id":7000160,"n":"魔族书信","t":"道具","l":"5"},{"id":6052071,"n":"魔焰灼腚珠丹方","t":"道具","l":"5"},{"id":6052072,"n":"魔焰灼腚珠丹方","t":"道具","l":"5"},{"id":6052073,"n":"魔焰灼腚珠丹方","t":"道具","l":"5"},{"id":6052074,"n":"魔焰灼腚珠丹方","t":"道具","l":"5"},{"id":6052075,"n":"魔焰灼腚珠丹方","t":"道具","l":"5"},{"id":10032,"n":"魔道之气","t":"货币资源","l":"1"},{"id":6053041,"n":"魔障丹丹方","t":"道具","l":"5"},{"id":6053042,"n":"魔障丹丹方","t":"道具","l":"5"},{"id":6053043,"n":"魔障丹丹方","t":"道具","l":"5"},{"id":6053044,"n":"魔障丹丹方","t":"道具","l":"5"},{"id":6053045,"n":"魔障丹丹方","t":"道具","l":"5"},{"id":5021104,"n":"魔魂之血","t":"材料","l":"1"},{"id":6211014,"n":"鱼纹瓶","t":"特殊","l":"4"},{"id":7081014,"n":"鱼纹瓶","t":"特殊","l":"4"},{"id":3021176,"n":"鲤龙","t":"装备","l":"6"},{"id":5081545,"n":"鸡冠凤尾花","t":"材料","l":"5"},{"id":5271103,"n":"鸦灵寒玉","t":"材料","l":"3"},{"id":6171203,"n":"鸦灵寒玉鉴识","t":"道具","l":"3"},{"id":6052081,"n":"鸩雨丹丹方","t":"道具","l":"5"},{"id":6052082,"n":"鸩雨丹丹方","t":"道具","l":"5"},{"id":6052083,"n":"鸩雨丹丹方","t":"道具","l":"5"},{"id":6052084,"n":"鸩雨丹丹方","t":"道具","l":"5"},{"id":6052085,"n":"鸩雨丹丹方","t":"道具","l":"5"},{"id":5081405,"n":"鸩骨毒液","t":"材料","l":"4"},{"id":6051601,"n":"鸿蒙丹丹方","t":"道具","l":"6"},{"id":5271105,"n":"鸿蒙残璧","t":"材料","l":"5"},{"id":6171205,"n":"鸿蒙残璧鉴识","t":"道具","l":"5"},{"id":5081495,"n":"鸿运沙","t":"材料","l":"4"},{"id":7000411,"n":"鹿林溪的角","t":"道具","l":"6"},{"id":5081525,"n":"黄中李","t":"材料","l":"4"},{"id":5031173,"n":"黄休地丁","t":"材料","l":"4"},{"id":2021153,"n":"黄休地丁药谱","t":"道具","l":"2"},{"id":6051291,"n":"黄精丸丹方","t":"道具","l":"2"},{"id":8104203,"n":"黄色莲子","t":"道具","l":"6"},{"id":8104303,"n":"黄色莲子","t":"道具","l":"6"},{"id":8103205,"n":"黄色薄册残页","t":"道具","l":"3"},{"id":5021184,"n":"黄道符","t":"材料","l":"1"},{"id":6051611,"n":"黄龙丹丹方","t":"道具","l":"2"},{"id":7000159,"n":"黑袍与面罩","t":"道具","l":"5"},{"id":5072125,"n":"黛紫道界石","t":"材料","l":"3"},{"id":7000202,"n":"鼓风胡萝卜","t":"丹符","l":"6"},{"id":6051151,"n":"龙力丹丹方","t":"道具","l":"5"},{"id":5241104,"n":"龙璃灵金","t":"材料","l":"4"},{"id":5081775,"n":"龙血灵草","t":"材料","l":"6"},{"id":1041116,"n":"龙血藤","t":"丹符","l":"6"},{"id":1041117,"n":"龙血藤","t":"丹符","l":"6"},{"id":1041118,"n":"龙血藤","t":"丹符","l":"6"},{"id":1041119,"n":"龙血藤","t":"丹符","l":"6"},{"id":1041120,"n":"龙血藤","t":"丹符","l":"6"},{"id":1041121,"n":"龙血藤","t":"丹符","l":"6"},{"id":1041122,"n":"龙血藤","t":"丹符","l":"6"},{"id":1041123,"n":"龙血藤","t":"丹符","l":"6"},{"id":1041124,"n":"龙血藤","t":"丹符","l":"6"},{"id":1041125,"n":"龙血藤","t":"丹符","l":"6"},{"id":1041126,"n":"龙血藤","t":"丹符","l":"6"},{"id":1041127,"n":"龙血藤","t":"丹符","l":"6"},{"id":1041128,"n":"龙血藤","t":"丹符","l":"6"},{"id":1041129,"n":"龙血藤","t":"丹符","l":"6"},{"id":1041130,"n":"龙血藤","t":"丹符","l":"6"},{"id":6201012,"n":"龙首形铜饰","t":"特殊","l":"2"},{"id":7071012,"n":"龙首形铜饰","t":"特殊","l":"2"},{"id":8103700,"n":"龙马雕刻","t":"道具","l":"5"},{"id":5081255,"n":"龙骨青金","t":"材料","l":"6"},{"id":3021031,"n":"龙鱼","t":"装备","l":"5"}];</script>
+<script>
+(function () {
+  "use strict";
+
+  var PORT = 47653;
+  var BASE = (location.protocol === "http:" && location.port === String(PORT)) ? "" : ("http://127.0.0.1:" + PORT);
+  var connected = false;
+  var autoFill = false;
+  var busy = false;
+
+  var $ = function (id) { return document.getElementById(id); };
+
+  function log(msg, isErr) {
+    var li = document.createElement("li");
+    var t = new Date();
+    var hh = String(t.getHours()).padStart(2, "0");
+    var mm = String(t.getMinutes()).padStart(2, "0");
+    var ss = String(t.getSeconds()).padStart(2, "0");
+    li.innerHTML = "<b>" + (isErr ? "× " : "· ") + "</b>" + msg + " <span style='float:right;opacity:.5'>" +
+      hh + ":" + mm + ":" + ss + "</span>";
+    if (isErr) li.className = "err";
+    var ul = $("log");
+    ul.insertBefore(li, ul.firstChild);
+    while (ul.children.length > 40) ul.removeChild(ul.lastChild);
+  }
+
+  function setConn(ok) {
+    connected = ok;
+    var dot = $("dot");
+    dot.className = "dot " + (ok ? "on" : "off");
+    $("conn").textContent = ok ? "已连接" : "未连接";
+    var btns = document.querySelectorAll("button[data-act]");
+    for (var i = 0; i < btns.length; i++) btns[i].disabled = !ok || busy;
+  }
+
+  function request(path) {
+    return fetch(BASE + path, { cache: "no-store" }).then(function (r) {
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return r.json();
+    });
+  }
+
+  function pct(v, max) {
+    if (!max || max <= 0) return 0;
+    var p = (v / max) * 100;
+    return Math.max(0, Math.min(100, p));
+  }
+
+  function setBar(key, v, max) {
+    $("b-" + key).style.width = pct(v, max) + "%";
+    $("t-" + key).textContent = v + " / " + max;
+  }
+
+  function render(s) {
+    if (!s.inWorld) {
+      $("name").textContent = "—";
+      $("grade").textContent = "未进入存档";
+      ["hp", "mp", "sp", "dp", "en", "mo"].forEach(function (k) {
+        $("b-" + k).style.width = "0%";
+        $("t-" + k).textContent = "—";
+      });
+      $("age").textContent = "—";
+      $("life").textContent = "—";
+      $("matbox").style.display = "none";
+      return;
+    }
+    $("name").textContent = s.name || "无名";
+    $("grade").textContent = "境界 " + s.grade;
+    setBar("hp", s.hp, s.hpMax);
+    setBar("mp", s.mp, s.mpMax);
+    setBar("sp", s.sp, s.spMax);
+    setBar("dp", s.dp, s.dpMax);
+    setBar("en", s.health, s.healthMax);
+    setBar("mo", s.mood, s.moodMax);
+    $("age").textContent = s.age;
+    $("life").textContent = s.life;
+    $("hk").textContent = s.hotkeys ? "开" : "关";
+
+    if (s.autoFill !== autoFill) {
+      autoFill = s.autoFill;
+      $("auto").className = "toggle" + (autoFill ? " on" : "");
+    }
+
+    renderMat(s.mat);
+  }
+
+  function renderMat(list) {
+    var box = $("mats");
+    if (!Array.isArray(list) || !list.length) {
+      $("matbox").style.display = "none";
+      return;
+    }
+    $("matbox").style.display = "";
+    $("matcount").textContent = "（" + list.length + " 种，点击可单独添加）";
+    box.innerHTML = "";
+    list.forEach(function (m) {
+      var pill = document.createElement("span");
+      pill.className = "mpill";
+      pill.textContent = m.n;
+      pill.title = "点击添加 " + m.n + "（ID " + m.id + "）";
+      pill.addEventListener("click", function () { act("item", m.id, "1"); });
+      box.appendChild(pill);
+    });
+  }
+
+  function poll() {
+    request("/api/status").then(function (s) {
+      if (!connected) { setConn(true); log("已连接到游戏"); }
+      render(s);
+      loadSkills();
+      loadItems();
+      loadPartners();
+      loadNpcs();
+      loadSchool();
+    }).catch(function () {
+      if (connected) { setConn(false); log("与游戏的连接已断开", true); }
+      else { setConn(false); }
+    });
+  }
+
+  function act(name, value, count) {
+    if (!connected || busy) return;
+    busy = true;
+    setConn(true);
+    var q = "/api/action?name=" + encodeURIComponent(name);
+    if (value !== undefined && value !== null && value !== "") q += "&value=" + encodeURIComponent(value);
+    if (count !== undefined && count !== null && count !== "") q += "&count=" + encodeURIComponent(count);
+
+    request(q).then(function (r) {
+      if (r && r.ok) log(nameText(name) + (value ? "（" + value + (count ? " ×" + count : "") + "）" : ""));
+      else log("执行失败：" + ((r && r.msg) || "未知原因"), true);
+    }).catch(function (e) {
+      log("请求失败：" + e.message, true);
+      setConn(false);
+    }).then(function () {
+      busy = false;
+      setConn(connected);
+      setTimeout(poll, 120);
+    });
+  }
+
+  function nameText(n) {
+    return ({
+      heal: "回满全部状态",
+      money: "增加灵石",
+      exp: "增加修为",
+      basis: "增加资质",
+      lifespan: "增加寿元",
+      breakthrough: "突破当前瓶颈",
+      learn: "学会武技",
+      book: "发放秘籍",
+      item: "添加道具",
+      upmat: "补齐突破材料",
+      intim: "设置好感",
+      npexp: "增加对方修为",
+      marry: "结为道侣",
+      school: "宗门操作",
+      autofill: "切换自动补满",
+      hotkeys: "切换热键"
+    })[n] || n;
+  }
+
+  // ---------------- 武技列表 ----------------
+
+  var TYPE_NAME = { 1: "武技", 2: "灵技", 3: "身法", 4: "心法", 5: "绝技" };
+  var skills = [];
+  var skillsReady = false;
+  var skillType = 0;
+  var skillsShown = 0;
+
+  function loadSkills() {
+    if (skillsReady || !connected) return;
+    request("/api/skills").then(function (r) {
+      if (Array.isArray(r) && r.length) {
+        skills = r;
+        skillsReady = true;
+        renderSkills();
+        log("武技列表已加载，共 " + r.length + " 条");
+      }
+    }).catch(function () { });
+  }
+
+  function renderSkills() {
+    var box = $("skills");
+    var q = ($("q").value || "").trim().toLowerCase();
+
+    var hits = skills.filter(function (s) {
+      if (skillType && s.t !== skillType) return false;
+      if (!q) return true;
+      return (s.n && s.n.toLowerCase().indexOf(q) >= 0) || String(s.id).indexOf(q) >= 0;
+    });
+
+    box.innerHTML = "";
+
+    if (!skills.length) {
+      box.innerHTML = '<div class="empty">' + (connected ? "读取武技配置中…" : "等待游戏连接…") + "</div>";
+      $("skcount").textContent = "";
+      return;
+    }
+
+    if (!hits.length) {
+      box.innerHTML = '<div class="empty">没有匹配的武技</div>';
+      $("skcount").textContent = "共 " + skills.length + " 条";
+      return;
+    }
+
+    var limit = 60;
+    skillsShown = Math.min(limit, hits.length);
+
+    for (var i = 0; i < skillsShown; i++) {
+      var s = hits[i];
+      var row = document.createElement("div");
+      row.className = "srow";
+
+      var nm = document.createElement("div");
+      nm.className = "sn";
+      nm.textContent = s.n;
+      nm.title = s.n + "（ID " + s.id + "）";
+
+      var meta = document.createElement("div");
+      meta.className = "sm";
+      meta.textContent = (TYPE_NAME[s.t] || "武技") + " · 境" + s.g + "-" + s.l + " · " + s.id;
+
+      var b1 = document.createElement("button");
+      b1.textContent = "学会";
+      b1.setAttribute("data-skill", s.id);
+      b1.setAttribute("data-kind", "learn");
+
+      var b2 = document.createElement("button");
+      b2.textContent = "秘籍";
+      b2.setAttribute("data-skill", s.id);
+      b2.setAttribute("data-kind", "book");
+
+      row.appendChild(nm); row.appendChild(meta); row.appendChild(b1); row.appendChild(b2);
+      box.appendChild(row);
+    }
+
+    $("skcount").textContent = "匹配 " + hits.length + " 条" +
+      (hits.length > limit ? "，显示前 " + limit + " 条，用搜索缩小范围" : "");
+  }
+
+  $("skills").addEventListener("click", function (e) {
+    var btn = e.target.closest ? e.target.closest("button[data-skill]") : null;
+    if (!btn) return;
+    act(btn.getAttribute("data-kind"), btn.getAttribute("data-skill"));
+  });
+
+  $("q").addEventListener("input", renderSkills);
+
+  document.querySelectorAll(".chip[data-t]").forEach(function (c) {
+    c.addEventListener("click", function () {
+      document.querySelectorAll(".chip[data-t]").forEach(function (x) { x.className = "chip"; });
+      c.className = "chip on";
+      skillType = parseInt(c.getAttribute("data-t"), 10) || 0;
+      renderSkills();
+    });
+  });
+
+  // ---------------- 道具 / 材料 ----------------
+
+  var items = [];
+  var itemsReady = false;
+  var itemGroup = "";
+
+  function loadItems() {
+    if (itemsReady || !connected) return;
+    request("/api/items").then(function (r) {
+      if (Array.isArray(r) && r.length) {
+        items = r;
+        itemsReady = true;
+        buildGroups();
+        renderItems();
+        log("道具表已加载，共 " + r.length + " 条");
+      }
+    }).catch(function () { });
+  }
+
+  function buildGroups() {
+    var seen = {};
+    var groups = [];
+    items.forEach(function (it) {
+      var g = it.tg || "其他";
+      if (!seen[g]) { seen[g] = 1; groups.push(g); }
+    });
+
+    var box = $("itgroups");
+    box.innerHTML = "";
+    var all = document.createElement("div");
+    all.className = "chip on";
+    all.setAttribute("data-g", "");
+    all.textContent = "全部";
+    box.appendChild(all);
+
+    groups.forEach(function (g) {
+      var c = document.createElement("div");
+      c.className = "chip";
+      c.setAttribute("data-g", g);
+      c.textContent = g;
+      box.appendChild(c);
+    });
+  }
+
+  function renderItems() {
+    var box = $("items");
+    var q = ($("iq").value || "").trim().toLowerCase();
+
+    var hits = items.filter(function (it) {
+      if (itemGroup && (it.tg || "其他") !== itemGroup) return false;
+      if (!q) return true;
+      return (it.n && it.n.toLowerCase().indexOf(q) >= 0) || String(it.id).indexOf(q) >= 0;
+    });
+
+    box.innerHTML = "";
+
+    if (!items.length) {
+      box.innerHTML = '<div class="empty">' + (connected ? "读取道具表…" : "等待游戏连接…") + "</div>";
+      $("itcount").textContent = "";
+      return;
+    }
+
+    if (!hits.length) {
+      box.innerHTML = '<div class="empty">没有匹配的道具</div>';
+      $("itcount").textContent = "共 " + items.length + " 条";
+      return;
+    }
+
+    var limit = 60;
+    var n = Math.min(limit, hits.length);
+
+    for (var i = 0; i < n; i++) {
+      var it = hits[i];
+      var row = document.createElement("div");
+      row.className = "srow";
+
+      var nm = document.createElement("div");
+      nm.className = "sn";
+      nm.textContent = it.n;
+      nm.title = it.n + "（ID " + it.id + "）";
+
+      var meta = document.createElement("div");
+      meta.className = "sm";
+      meta.textContent = (it.tn || "道具") + " · " + it.id;
+
+      var btn = document.createElement("button");
+      btn.textContent = "添加";
+      btn.setAttribute("data-item", it.id);
+
+      row.appendChild(nm); row.appendChild(meta); row.appendChild(btn);
+      box.appendChild(row);
+    }
+
+    $("itcount").textContent = "匹配 " + hits.length + " 条" +
+      (hits.length > limit ? "，显示前 " + limit + " 条，用搜索缩小范围" : "");
+  }
+
+  $("items").addEventListener("click", function (e) {
+    var btn = e.target.closest ? e.target.closest("button[data-item]") : null;
+    if (!btn) return;
+    var c = parseInt($("icount").value, 10);
+    if (!c || c < 1) c = 1;
+    act("item", btn.getAttribute("data-item"), String(c));
+  });
+
+  $("itgroups").addEventListener("click", function (e) {
+    var chip = e.target.closest ? e.target.closest(".chip[data-g]") : null;
+    if (!chip) return;
+    var all = $("itgroups").querySelectorAll(".chip");
+    for (var i = 0; i < all.length; i++) all[i].className = "chip";
+    chip.className = "chip on";
+    itemGroup = chip.getAttribute("data-g") || "";
+    renderItems();
+  });
+
+  $("iq").addEventListener("input", renderItems);
+
+  // 快捷添加：输入完整名字回车，直接添加
+  $("quick").addEventListener("keydown", function (e) {
+    if (e.key !== "Enter") return;
+
+    var q = (this.value || "").trim();
+    if (!q) return;
+
+    // 支持「皇极天剑 3」这种写法，末尾数字当作数量
+    var cnt = null;
+    var parts = q.split(/\s+/);
+    if (parts.length > 1 && /^\d+$/.test(parts[parts.length - 1])) {
+      cnt = parseInt(parts.pop(), 10);
+      q = parts.join(" ");
+    }
+
+    if (!items.length) {
+      log("道具表还没加载好，稍等一秒再试", true);
+      return;
+    }
+
+    var exact = items.filter(function (it) { return it.n === q; });
+    var cand = exact.length ? exact : items.filter(function (it) { return it.n.indexOf(q) >= 0; });
+
+    if (!cand.length) {
+      log("没有找到「" + q + "」，试试少输几个字", true);
+      return;
+    }
+
+    if (cand.length === 1) {
+      var c = cnt || parseInt($("icount").value, 10);
+      if (!c || c < 1) c = 1;
+      act("item", cand[0].id, String(c));
+      this.value = "";
+      return;
+    }
+
+    // 多个匹配 → 转到下面的列表里挑
+    $("iq").value = q;
+    $("iq").scrollIntoView({ behavior: "smooth", block: "center" });
+    $("iq").focus();
+    renderItems();
+    log("「" + q + "」匹配到 " + cand.length + " 个，请在列表里选择");
+  });
+
+  $("iq").addEventListener("keydown", function (e) {
+    if (e.key !== "Enter") return;
+    var box = $("items");
+    var btn = box ? box.querySelector("button[data-item]") : null;
+    if (!btn) return;
+    var c = parseInt($("icount").value, 10);
+    if (!c || c < 1) c = 1;
+    act("item", btn.getAttribute("data-item"), String(c));
+  });
+
+  // ---------------- 伴侣 / 道侣 ----------------
+
+  var partners = [];
+
+  function loadPartners() {
+    if (!connected) return;
+    request("/api/partners").then(function (r) {
+      if (Array.isArray(r)) { partners = r; renderPartners(); }
+    }).catch(function () { });
+  }
+
+  function renderPartners() {
+    var box = $("partners");
+
+    if (!partners.length) {
+      box.innerHTML = '<div class="empty">' +
+        (connected ? "当前没有道侣或配偶" : "等待游戏连接…") + "</div>";
+      $("pcount").textContent = "";
+      return;
+    }
+
+    $("pcount").textContent = "（" + partners.length + " 位）";
+    box.innerHTML = "";
+
+    partners.forEach(function (p, i) {
+      var row = document.createElement("div");
+      row.className = "prow";
+
+      var nm = document.createElement("div");
+      nm.className = "pn";
+      nm.textContent = p.n;
+      nm.title = p.n + "（" + p.id + "）";
+
+      var meta = document.createElement("div");
+      meta.className = "sm";
+      meta.textContent = p.k + " · 境" + p.g + " · 修为 " + p.exp;
+
+      var in1 = document.createElement("input");
+      in1.type = "number"; in1.id = "pi" + i; in1.className = "pin";
+      in1.value = p.intim; in1.title = "好感";
+
+      var b1 = document.createElement("button");
+      b1.textContent = "设好感";
+      b1.addEventListener("click", function () {
+        act("intim", p.id, $("pi" + i).value);
+      });
+
+      var in2 = document.createElement("input");
+      in2.type = "number"; in2.id = "pe" + i; in2.className = "pin";
+      in2.value = 1000; in2.title = "增加修为";
+
+      var b2 = document.createElement("button");
+      b2.textContent = "加修为";
+      b2.addEventListener("click", function () {
+        act("npexp", p.id, $("pe" + i).value);
+      });
+
+      row.appendChild(nm); row.appendChild(meta);
+      row.appendChild(in1); row.appendChild(b1);
+      row.appendChild(in2); row.appendChild(b2);
+      box.appendChild(row);
+    });
+  }
+
+  // ---------------- NPC 搜索 / 结为道侣 ----------------
+
+  var npcs = [];
+  var npcsReady = false;
+
+  function loadNpcs() {
+    if (npcsReady || !connected) return;
+    request("/api/npcs").then(function (r) {
+      if (Array.isArray(r) && r.length) {
+        npcs = r;
+        npcsReady = true;
+        renderNpcResults();
+        log("NPC 名册已加载，共 " + r.length + " 人");
+      }
+    }).catch(function () { });
+  }
+
+  function renderNpcResults() {
+    var box = $("presults");
+    var q = ($("pq").value || "").trim().toLowerCase();
+
+    if (!npcs.length) {
+      box.innerHTML = '<div class="empty">' + (connected ? "读取 NPC 名册…" : "等待游戏连接…") + "</div>";
+      return;
+    }
+
+    if (!q) {
+      box.innerHTML = '<div class="empty">输入名字搜索（名册共 ' + npcs.length + ' 人）</div>';
+      return;
+    }
+
+    var hits = npcs.filter(function (n) {
+      return (n.n && n.n.toLowerCase().indexOf(q) >= 0) || String(n.id).toLowerCase().indexOf(q) >= 0;
+    });
+
+    if (!hits.length) {
+      box.innerHTML = '<div class="empty">没有匹配的 NPC</div>';
+      return;
+    }
+
+    box.innerHTML = "";
+
+    hits.slice(0, 30).forEach(function (n) {
+      var row = document.createElement("div");
+      row.className = "srow";
+
+      var nm = document.createElement("div");
+      nm.className = "sn";
+      nm.textContent = n.n;
+
+      var meta = document.createElement("div");
+      meta.className = "sm";
+      meta.textContent = "境" + n.g + " · 好感 " + n.intim;
+
+      var btn = document.createElement("button");
+      btn.textContent = "官方流程";
+      btn.addEventListener("click", function () {
+        if (!window.confirm("通过游戏官方流程把「" + n.n + "」结为道侣？\n（可能因条件不满足而失败，结果以游戏内关系面板为准）")) return;
+        act("marry", n.id);
+        npcsReady = false;
+      });
+
+      var btn2 = document.createElement("button");
+      btn2.textContent = "强行写入";
+      btn2.title = "直接写双向 lover 列表与好感，绕过游戏判定";
+      btn2.addEventListener("click", function () {
+        if (!window.confirm("强行写入「" + n.n + "」为道侣？\n这会直接改关系数据，建议先备份存档。")) return;
+        act("marry", n.id, "direct");
+        npcsReady = false;
+      });
+
+      row.appendChild(nm); row.appendChild(meta); row.appendChild(btn); row.appendChild(btn2);
+      box.appendChild(row);
+    });
+  }
+
+  $("pq").addEventListener("input", renderNpcResults);
+
+  document.querySelectorAll("button[data-act]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var actName = btn.getAttribute("data-act");
+      var ref = btn.getAttribute("data-val");
+      var val = ref ? $(ref).value : null;
+      act(actName, val);
+    });
+  });
+
+  $("auto").addEventListener("click", function () {
+    if (!connected) return;
+    var next = !autoFill;
+    act("autofill", next ? "1" : "0");
+    autoFill = next;
+    $("auto").className = "toggle" + (next ? " on" : "");
+  });
+
+  $("matall").addEventListener("click", function () {
+    if (connected) act("upmat");
+  });
+
+  // ---------------- 宗门 ----------------
+
+  var school = null;
+
+  function loadSchool() {
+    if (!connected) return;
+    request("/api/school").then(function (s) {
+      if (s && typeof s.inSchool !== "undefined") {
+        school = s;
+        renderSchool();
+      }
+    }).catch(function () { });
+  }
+
+  function renderSchool() {
+    var box = $("schoolbox");
+
+    if (!school || !school.inSchool) {
+      box.innerHTML = '<div class="empty">' +
+        (connected ? "你还没有加入宗门（散修）" : "等待游戏连接…") + "</div>";
+      $("scname").textContent = "";
+      return;
+    }
+
+    $("scname").textContent = school.name + "（" + school.level + " 级）";
+    box.innerHTML = "";
+
+    var stats = [
+      ["灵石", school.money], ["声望", school.reputation], ["信仰", school.faith],
+      ["成员", school.member], ["繁荣", school.prosperous + " / " + school.prosperousMax],
+      ["忠诚", school.loyal], ["药材", school.medicina], ["矿材", school.mine],
+      ["大阵", school.hp + " / " + school.hpMax]
+    ];
+
+    var grid = document.createElement("div");
+    grid.className = "sgrid";
+    stats.forEach(function (p) {
+      var d = document.createElement("div");
+      d.className = "sstat";
+      var k = document.createElement("span");
+      k.textContent = p[0];
+      var v = document.createElement("b");
+      v.textContent = p[1];
+      d.appendChild(k); d.appendChild(v);
+      grid.appendChild(d);
+    });
+    box.appendChild(grid);
+
+    var acts = [
+      ["灵石", "money", 100000],
+      ["声望", "rep", 1000],
+      ["信仰", "faith", 100000],
+      ["忠诚", "loyal", 100],
+      ["药材", "herb", 1000],
+      ["矿材", "mine", 1000]
+    ];
+
+    acts.forEach(function (a, i) {
+      var row = document.createElement("div");
+      row.className = "row";
+
+      var label = document.createElement("label");
+      label.textContent = a[0];
+
+      var input = document.createElement("input");
+      input.type = "number";
+      input.id = "sc" + i;
+      input.value = a[2];
+      input.className = "pin";
+      input.style.flex = "1";
+      input.style.width = "auto";
+
+      var btn = document.createElement("button");
+      btn.textContent = "增加";
+      btn.addEventListener("click", function () {
+        act("school", a[1], $(input.id).value);
+      });
+
+      row.appendChild(label); row.appendChild(input); row.appendChild(btn);
+      box.appendChild(row);
+    });
+
+    var extra = document.createElement("div");
+    extra.className = "row";
+    extra.style.marginTop = "4px";
+
+    var b1 = document.createElement("button");
+    b1.textContent = "繁荣拉满";
+    b1.style.flex = "1";
+    b1.addEventListener("click", function () { act("school", "prosper", "0"); });
+
+    var b2 = document.createElement("button");
+    b2.textContent = "修复宗门大阵";
+    b2.style.flex = "1";
+    b2.addEventListener("click", function () { act("school", "hp", "0"); });
+
+    extra.appendChild(b1); extra.appendChild(b2);
+    box.appendChild(extra);
+  }
+
+  // ---------------- 图鉴（离线数据，不依赖游戏） ----------------
+
+  var CAT = window.CATALOG || [];
+  var catType = "";
+  var catShown = 0;
+  var catHits = [];
+  var CAT_PAGE = 200;
+
+  function catInit() {
+    if (!CAT.length) {
+      $("catlist").innerHTML = '<div class="catmore">图鉴数据缺失（构建时未内联）</div>';
+      return;
+    }
+
+    $("catcount").textContent = "共 " + CAT.length + " 件";
+
+    var counts = {};
+    CAT.forEach(function (it) { counts[it.t] = (counts[it.t] || 0) + 1; });
+    var names = Object.keys(counts).sort(function (a, b) { return counts[b] - counts[a]; });
+
+    var box = $("catgroups");
+    box.innerHTML = "";
+
+    var all = document.createElement("div");
+    all.className = "chip on";
+    all.textContent = "全部 " + CAT.length;
+    all.onclick = function () { setCatType("", all); };
+    box.appendChild(all);
+
+    names.forEach(function (n) {
+      var c = document.createElement("div");
+      c.className = "chip";
+      c.textContent = n + " " + counts[n];
+      c.onclick = function () { setCatType(n, c); };
+      box.appendChild(c);
+    });
+
+    catApply();
+  }
+
+  function setCatType(t, el) {
+    catType = t;
+    var all = $("catgroups").querySelectorAll(".chip");
+    for (var i = 0; i < all.length; i++) all[i].className = "chip";
+    el.className = "chip on";
+    catApply();
+  }
+
+  function catApply() {
+    if (!CAT.length) return;
+
+    var q = ($("catq").value || "").trim().toLowerCase();
+    catHits = CAT.filter(function (it) {
+      if (catType && it.t !== catType) return false;
+      if (!q) return true;
+      return it.n.toLowerCase().indexOf(q) >= 0 || String(it.id).indexOf(q) >= 0;
+    });
+
+    catShown = 0;
+    $("catlist").innerHTML = "";
+    catRender();
+  }
+
+  function catRender() {
+    var box = $("catlist");
+
+    if (!catHits.length) {
+      box.innerHTML = '<div class="catmore">没有匹配的道具</div>';
+      return;
+    }
+
+    var end = Math.min(catShown + CAT_PAGE, catHits.length);
+    var frag = document.createDocumentFragment();
+
+    for (var i = catShown; i < end; i++) {
+      (function (it) {
+        var row = document.createElement("div");
+        row.className = "catrow";
+
+        var nm = document.createElement("div"); nm.className = "nm"; nm.textContent = it.n;
+        var tp = document.createElement("div"); tp.className = "tp"; tp.textContent = it.t;
+        var id = document.createElement("div"); id.className = "id"; id.textContent = it.id;
+
+        row.appendChild(nm); row.appendChild(tp); row.appendChild(id);
+
+        if (connected) {
+          var btn = document.createElement("button");
+          btn.textContent = "添加";
+          btn.addEventListener("click", function () { act("item", it.id, "1"); });
+          row.appendChild(btn);
+        }
+        frag.appendChild(row);
+      })(catHits[i]);
+    }
+
+    catShown = end;
+    box.appendChild(frag);
+
+    var old = box.querySelector(".catmore");
+    if (old) old.remove();
+
+    if (catShown < catHits.length) {
+      var more = document.createElement("div");
+      more.className = "catmore";
+      more.textContent = "还有 " + (catHits.length - catShown) + " 条，点击加载更多";
+      more.onclick = catRender;
+      box.appendChild(more);
+    }
+  }
+
+  $("catq").addEventListener("input", catApply);
+
+  $("tab-console").addEventListener("click", function () {
+    $("pane-console").style.display = "";
+    $("pane-catalog").style.display = "none";
+    $("tab-console").className = "tab on";
+    $("tab-catalog").className = "tab";
+  });
+
+  $("tab-catalog").addEventListener("click", function () {
+    $("pane-console").style.display = "none";
+    $("pane-catalog").style.display = "";
+    $("tab-console").className = "tab";
+    $("tab-catalog").className = "tab on";
+  });
+
+  catInit();
+
+  setConn(false);
+  poll();
+  setInterval(poll, 1000);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1153 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>八荒工具箱 · 控制台</title>
+<style>
+  :root{
+    --bg:#0e1117; --panel:#161b24; --panel2:#1d2430;
+    --line:#2a3442; --text:#e6edf3; --dim:#8b98a9;
+    --accent:#4ea1ff; --good:#3ddc97; --warn:#ffb454; --bad:#ff6b6b;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; min-height:100vh; background:
+      radial-gradient(1200px 600px at 15% -10%, #1b2740 0%, transparent 60%),
+      radial-gradient(900px 500px at 90% 0%, #1a2b2a 0%, transparent 55%),
+      var(--bg);
+    color:var(--text);
+    font-family:"Microsoft YaHei UI","Microsoft YaHei",-apple-system,Segoe UI,sans-serif;
+    padding:28px 20px 56px;
+  }
+  .wrap{max-width:1040px;margin:0 auto}
+  header{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:22px}
+  h1{font-size:20px;font-weight:600;margin:0;letter-spacing:.5px}
+  .sub{color:var(--dim);font-size:12.5px}
+  .pill{
+    margin-left:auto;display:flex;align-items:center;gap:8px;
+    background:var(--panel);border:1px solid var(--line);
+    padding:7px 13px;border-radius:999px;font-size:13px;
+  }
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--dim);transition:.25s}
+  .dot.on{background:var(--good);box-shadow:0 0 10px var(--good)}
+  .dot.off{background:var(--bad)}
+
+  .grid{display:grid;grid-template-columns:1.05fr .95fr;gap:16px}
+  @media(max-width:860px){.grid{grid-template-columns:1fr}}
+
+  .card{
+    background:linear-gradient(180deg,rgba(255,255,255,.03),rgba(255,255,255,0)) , var(--panel);
+    border:1px solid var(--line);border-radius:14px;padding:18px;
+  }
+  .card h2{font-size:13px;font-weight:600;color:var(--dim);margin:0 0 16px;letter-spacing:1.2px}
+
+  .who{display:flex;align-items:baseline;gap:12px;margin-bottom:18px}
+  .name{font-size:19px;font-weight:600}
+  .grade{font-size:12.5px;color:var(--accent);background:rgba(78,161,255,.12);
+    border:1px solid rgba(78,161,255,.25);padding:2px 9px;border-radius:6px}
+
+  .bar{margin-bottom:12px}
+  .bar-top{display:flex;justify-content:space-between;font-size:12.5px;color:var(--dim);margin-bottom:5px}
+  .bar-top b{color:var(--text);font-weight:500;font-variant-numeric:tabular-nums}
+  .track{height:7px;border-radius:99px;background:#0b0f15;overflow:hidden;border:1px solid #202836}
+  .fill{height:100%;width:0;border-radius:99px;transition:width .35s ease}
+  .f-hp{background:linear-gradient(90deg,#ff6b6b,#ff9d7a)}
+  .f-mp{background:linear-gradient(90deg,#4ea1ff,#7dd3ff)}
+  .f-sp{background:linear-gradient(90deg,#ffb454,#ffd79a)}
+  .f-dp{background:linear-gradient(90deg,#a78bfa,#c4b5fd)}
+  .f-en{background:linear-gradient(90deg,#3ddc97,#8ef0c4)}
+  .f-mo{background:linear-gradient(90deg,#f472b6,#fbb6dc)}
+
+  .meta{margin-top:16px;padding-top:14px;border-top:1px dashed var(--line);
+    display:flex;gap:22px;font-size:12.5px;color:var(--dim)}
+  .meta b{color:var(--text);font-weight:500}
+
+  .row{display:flex;align-items:center;gap:10px;margin-bottom:11px}
+  .row label{font-size:13px;color:var(--dim);width:64px;flex:none}
+  input[type=number]{
+    flex:1;min-width:0;background:#0b0f15;border:1px solid var(--line);color:var(--text);
+    padding:9px 11px;border-radius:9px;font-size:13.5px;font-family:inherit;outline:none;
+  }
+  input[type=number]:focus{border-color:var(--accent)}
+  button{
+    font-family:inherit;font-size:13.5px;cursor:pointer;border-radius:9px;
+    border:1px solid var(--line);background:var(--panel2);color:var(--text);
+    padding:10px 14px;transition:.15s;white-space:nowrap;
+  }
+  button:hover:not(:disabled){border-color:var(--accent);transform:translateY(-1px)}
+  button:active:not(:disabled){transform:translateY(0)}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  button.primary{background:linear-gradient(180deg,#2b6fd6,#245bb0);border-color:#3a7fe0}
+  button.primary:hover:not(:disabled){border-color:#7db4ff}
+  .btn-main{width:100%;margin-bottom:11px;padding:12px}
+  .warn{color:var(--warn)}
+
+  .switch{display:flex;align-items:center;justify-content:space-between;
+    margin-top:16px;padding-top:14px;border-top:1px dashed var(--line);font-size:13px}
+  .toggle{width:46px;height:26px;border-radius:99px;background:#0b0f15;border:1px solid var(--line);
+    position:relative;cursor:pointer;transition:.2s;flex:none}
+  .toggle i{position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;
+    background:var(--dim);transition:.2s}
+  .toggle.on{background:rgba(61,220,151,.18);border-color:var(--good)}
+  .toggle.on i{left:23px;background:var(--good)}
+
+  #log{list-style:none;margin:0;padding:0;max-height:220px;overflow:auto;font-size:12.5px}
+  #log li{padding:7px 0;border-bottom:1px solid rgba(255,255,255,.045);color:var(--dim)}
+  #log li b{color:var(--text);font-weight:500}
+  #log li.err b{color:var(--bad)}
+
+  .toolbar{display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+  .chip{border:1px solid var(--line);background:var(--panel2);border-radius:999px;
+    padding:6px 14px;font-size:12.5px;cursor:pointer;color:var(--dim);transition:.15s;user-select:none}
+  .chip:hover{color:var(--text)}
+  .chip.on{background:rgba(78,161,255,.15);border-color:var(--accent);color:var(--text)}
+  #q{flex:1;min-width:170px;background:#0b0f15;border:1px solid var(--line);color:var(--text);
+    padding:9px 12px;border-radius:9px;font-family:inherit;font-size:13px;outline:none}
+  #q:focus{border-color:var(--accent)}
+  .skilllist{max-height:340px;overflow:auto;display:grid;gap:6px}
+  .srow{display:flex;align-items:center;gap:12px;padding:9px 12px;
+    border:1px solid var(--line);border-radius:10px;background:#121821}
+  .srow .sn{flex:1;font-size:13.5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .srow .sm{font-size:11.5px;color:var(--dim);font-variant-numeric:tabular-nums;flex:none}
+  .srow button{padding:6px 11px;font-size:12.5px;flex:none}
+  .empty{color:var(--dim);font-size:13px;padding:18px 2px}
+
+  .tabs{display:flex;gap:8px;margin-bottom:16px}
+  .tab{padding:8px 18px;border-radius:9px;border:1px solid var(--line);background:var(--panel);
+    color:var(--dim);font-size:13.5px;cursor:pointer;user-select:none;transition:.15s}
+  .tab:hover{color:var(--text)}
+  .tab.on{background:rgba(78,161,255,.15);border-color:var(--accent);color:var(--text)}
+
+  .catlist{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--panel);
+    max-height:560px;overflow-y:auto}
+  .catrow{display:flex;align-items:center;gap:12px;padding:9px 14px;
+    border-bottom:1px solid rgba(255,255,255,.045)}
+  .catrow:last-child{border-bottom:0}
+  .catrow .nm{flex:1;font-size:13.5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .catrow .tp{font-size:11.5px;color:var(--dim);background:#0b0f15;border:1px solid var(--line);
+    padding:2px 8px;border-radius:6px;flex:none}
+  .catrow .id{font-size:11.5px;color:var(--dim);width:74px;text-align:right;flex:none;
+    font-variant-numeric:tabular-nums}
+  .catrow button{padding:5px 11px;font-size:12px;flex:none}
+  .catmore{padding:13px;text-align:center;color:var(--dim);font-size:12.5px;cursor:pointer}
+  .catmore:hover{color:var(--accent)}
+
+  .sgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+  @media(max-width:620px){.sgrid{grid-template-columns:repeat(2,1fr)}}
+  .sstat{background:#121821;border:1px solid var(--line);border-radius:9px;padding:8px 11px;
+    font-size:12px;color:var(--dim);display:flex;justify-content:space-between;gap:8px}
+  .sstat b{color:var(--text);font-weight:500;font-variant-numeric:tabular-nums}
+
+  .matbox{margin:14px 0 4px;padding:12px 13px;border:1px solid rgba(255,180,84,.25);
+    background:rgba(255,180,84,.06);border-radius:11px}
+  .mathead{display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--warn);margin-bottom:9px}
+  .mathead button{margin-left:auto;padding:5px 11px;font-size:12px}
+  .mats{display:flex;gap:7px;flex-wrap:wrap}
+  .mpill{font-size:12px;padding:4px 10px;border-radius:999px;cursor:pointer;
+    background:#0b0f15;border:1px solid var(--line);color:var(--text);transition:.15s}
+  .mpill:hover{border-color:var(--warn);color:var(--warn)}
+
+  .prow{display:flex;align-items:center;gap:9px;padding:9px 12px;margin-bottom:6px;
+    border:1px solid var(--line);border-radius:10px;background:#121821;flex-wrap:wrap}
+  .prow .pn{font-size:13.5px;flex:1;min-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .prow .sm{font-size:11.5px;color:var(--dim);flex:none;font-variant-numeric:tabular-nums}
+  .pin{width:78px;flex:none;background:#0b0f15;border:1px solid var(--line);color:var(--text);
+    padding:6px 9px;border-radius:8px;font-family:inherit;font-size:12.5px;outline:none}
+  .pin:focus{border-color:var(--accent)}
+  .prow button{padding:6px 10px;font-size:12.5px;flex:none}
+  .hint{margin-top:18px;font-size:12.5px;color:var(--dim);line-height:1.75;
+    background:rgba(255,180,84,.06);border:1px solid rgba(255,180,84,.22);
+    border-radius:12px;padding:14px 16px}
+  .hint code{color:var(--warn);background:rgba(0,0,0,.35);padding:2px 6px;border-radius:5px}
+  a{color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>八荒工具箱 · 控制台</h1>
+      <div class="sub">鬼谷八荒 · 通过本机服务与游戏通信</div>
+    </div>
+    <div class="pill"><span class="dot" id="dot"></span><span id="conn">未连接</span></div>
+  </header>
+
+  <div class="tabs">
+    <div class="tab on" id="tab-console">控制台</div>
+    <div class="tab" id="tab-catalog">图鉴（离线可用）</div>
+  </div>
+
+  <div id="pane-console">
+  <div class="grid">
+    <section class="card">
+      <h2>角色状态</h2>
+      <div class="who">
+        <span class="name" id="name">—</span>
+        <span class="grade" id="grade">未进入存档</span>
+      </div>
+
+      <div class="bar"><div class="bar-top"><span>气血</span><b id="t-hp">—</b></div>
+        <div class="track"><div class="fill f-hp" id="b-hp"></div></div></div>
+      <div class="bar"><div class="bar-top"><span>灵力</span><b id="t-mp">—</b></div>
+        <div class="track"><div class="fill f-mp" id="b-mp"></div></div></div>
+      <div class="bar"><div class="bar-top"><span>体力</span><b id="t-sp">—</b></div>
+        <div class="track"><div class="fill f-sp" id="b-sp"></div></div></div>
+      <div class="bar"><div class="bar-top"><span>护体</span><b id="t-dp">—</b></div>
+        <div class="track"><div class="fill f-dp" id="b-dp"></div></div></div>
+      <div class="bar"><div class="bar-top"><span>精力</span><b id="t-en">—</b></div>
+        <div class="track"><div class="fill f-en" id="b-en"></div></div></div>
+      <div class="bar"><div class="bar-top"><span>心情</span><b id="t-mo">—</b></div>
+        <div class="track"><div class="fill f-mo" id="b-mo"></div></div></div>
+
+      <div class="meta">
+        <span>年龄 <b id="age">—</b></span>
+        <span>寿元 <b id="life">—</b></span>
+        <span>热键 <b id="hk">—</b></span>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>操作</h2>
+
+      <button class="primary btn-main" data-act="heal">回满全部状态</button>
+
+      <div class="row">
+        <label>灵石</label>
+        <input type="number" id="v-money" value="100000" min="0" step="1000">
+        <button data-act="money" data-val="v-money">增加</button>
+      </div>
+      <div class="row">
+        <label>修为</label>
+        <input type="number" id="v-exp" value="5000" min="0" step="1000">
+        <button data-act="exp" data-val="v-exp">增加</button>
+      </div>
+      <div class="row">
+        <label>资质</label>
+        <input type="number" id="v-basis" value="10" min="0" step="1">
+        <button data-act="basis" data-val="v-basis">全属性增加</button>
+      </div>
+      <div class="row">
+        <label>寿元</label>
+        <input type="number" id="v-life" value="10000" min="0" step="1000">
+        <button data-act="lifespan" data-val="v-life">增加</button>
+      </div>
+
+      <button class="btn-main warn" data-act="breakthrough" style="margin-top:6px">突破当前瓶颈（走游戏判定）</button>
+
+      <div class="matbox" id="matbox" style="display:none">
+        <div class="mathead">
+          下次突破材料 <span id="matcount"></span>
+          <button id="matall">全部补齐</button>
+        </div>
+        <div class="mats" id="mats"></div>
+      </div>
+
+      <div class="switch">
+        <span>自动补满气血/灵力/精力/心情</span>
+        <div class="toggle" id="auto"><i></i></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- 武技面板暂时隐藏：武技由 ItemSkill 模板(类型/境界/层) + 前缀随机生成，
+       游戏没有固定武技名表，按 ID 列举会得到无意义编号。待确认生成方式后再启用。 -->
+  <section class="card" id="skillcard" style="margin-top:16px;display:none">
+    <h2>武技 / 功法　<span id="skcount" style="color:var(--dim);font-weight:400;letter-spacing:0"></span></h2>
+    <div class="toolbar">
+      <div class="chip on" data-t="0">全部</div>
+      <div class="chip" data-t="1">武技</div>
+      <div class="chip" data-t="2">灵技</div>
+      <div class="chip" data-t="3">身法</div>
+      <div class="chip" data-t="4">心法</div>
+      <div class="chip" data-t="5">绝技</div>
+      <input id="q" placeholder="搜索名称或 ID…">
+    </div>
+    <div class="skilllist" id="skills"><div class="empty">等待游戏连接…</div></div>
+  </section>
+
+  <section class="card" style="margin-top:16px">
+    <h2>宗门　<span id="scname" style="color:var(--accent);font-weight:400;letter-spacing:0"></span></h2>
+    <div id="schoolbox"><div class="empty">等待游戏连接…</div></div>
+  </section>
+
+  <section class="card" style="margin-top:16px">
+    <h2>伴侣 / 道侣　<span id="pcount" style="color:var(--dim);font-weight:400;letter-spacing:0"></span></h2>
+    <div id="partners"><div class="empty">等待游戏连接…</div></div>
+
+    <div style="margin-top:16px;padding-top:14px;border-top:1px dashed var(--line)">
+      <div class="toolbar">
+        <input id="pq" placeholder="搜索 NPC 名字 / ID，强行结为道侣…">
+      </div>
+      <div class="skilllist" id="presults" style="max-height:260px">
+        <div class="empty">等待游戏连接…</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" style="margin-top:16px">
+    <h2>材料 / 道具　<span id="itcount" style="color:var(--dim);font-weight:400;letter-spacing:0"></span></h2>
+    <div class="toolbar" id="itgroups"><div class="chip on" data-g="">全部</div></div>
+    <div class="toolbar">
+      <input id="quick" placeholder="直接输入武器 / 道具名字回车添加，可带数量（如：皇极天剑 3）">
+    </div>
+    <div class="toolbar">
+      <input id="iq" placeholder="搜索名称或 ID…">
+      <input id="icount" type="number" value="1" min="1" max="9999" title="每次添加的数量"
+             style="width:96px;flex:none;background:#0b0f15;border:1px solid var(--line);color:var(--text);padding:9px 11px;border-radius:9px;font-family:inherit;font-size:13px;outline:none">
+    </div>
+    <div class="skilllist" id="items"><div class="empty">等待游戏连接…</div></div>
+  </section>
+
+  <section class="card" style="margin-top:16px">
+    <h2>操作记录</h2>
+    <ul id="log"><li>等待连接游戏…</li></ul>
+  </section>
+
+  <div class="hint" id="hint">
+    游戏内按 <code>F8</code> 可直接用默认浏览器呼出本页面；<code>Ins</code> 是热键总开关。
+    连不上时：先启动游戏，并确认游戏目录 <code>Mods\</code> 里有 <code>GGBH_Toolbox.dll</code>。
+    也可以直接在浏览器打开 <a href="http://127.0.0.1:47653/" target="_blank">http://127.0.0.1:47653/</a> 使用同一套界面。
+  </div>
+  </div><!-- /pane-console -->
+
+  <div id="pane-catalog" style="display:none">
+    <section class="card">
+      <h2>图鉴 · 道具全名索引　<span id="catcount" style="color:var(--dim);font-weight:400;letter-spacing:0"></span></h2>
+      <div class="toolbar" id="catgroups"></div>
+      <div class="toolbar">
+        <input id="catq" placeholder="搜索名字或 ID（离线数据，不开游戏也能查）">
+      </div>
+      <div class="catlist" id="catlist"></div>
+    </section>
+  </div>
+</div>
+
+<script>/*__CATALOG__*/</script>
+<script>
+(function () {
+  "use strict";
+
+  var PORT = 47653;
+  var BASE = (location.protocol === "http:" && location.port === String(PORT)) ? "" : ("http://127.0.0.1:" + PORT);
+  var connected = false;
+  var autoFill = false;
+  var busy = false;
+
+  var $ = function (id) { return document.getElementById(id); };
+
+  function log(msg, isErr) {
+    var li = document.createElement("li");
+    var t = new Date();
+    var hh = String(t.getHours()).padStart(2, "0");
+    var mm = String(t.getMinutes()).padStart(2, "0");
+    var ss = String(t.getSeconds()).padStart(2, "0");
+    li.innerHTML = "<b>" + (isErr ? "× " : "· ") + "</b>" + msg + " <span style='float:right;opacity:.5'>" +
+      hh + ":" + mm + ":" + ss + "</span>";
+    if (isErr) li.className = "err";
+    var ul = $("log");
+    ul.insertBefore(li, ul.firstChild);
+    while (ul.children.length > 40) ul.removeChild(ul.lastChild);
+  }
+
+  function setConn(ok) {
+    connected = ok;
+    var dot = $("dot");
+    dot.className = "dot " + (ok ? "on" : "off");
+    $("conn").textContent = ok ? "已连接" : "未连接";
+    var btns = document.querySelectorAll("button[data-act]");
+    for (var i = 0; i < btns.length; i++) btns[i].disabled = !ok || busy;
+  }
+
+  function request(path) {
+    return fetch(BASE + path, { cache: "no-store" }).then(function (r) {
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return r.json();
+    });
+  }
+
+  function pct(v, max) {
+    if (!max || max <= 0) return 0;
+    var p = (v / max) * 100;
+    return Math.max(0, Math.min(100, p));
+  }
+
+  function setBar(key, v, max) {
+    $("b-" + key).style.width = pct(v, max) + "%";
+    $("t-" + key).textContent = v + " / " + max;
+  }
+
+  function render(s) {
+    if (!s.inWorld) {
+      $("name").textContent = "—";
+      $("grade").textContent = "未进入存档";
+      ["hp", "mp", "sp", "dp", "en", "mo"].forEach(function (k) {
+        $("b-" + k).style.width = "0%";
+        $("t-" + k).textContent = "—";
+      });
+      $("age").textContent = "—";
+      $("life").textContent = "—";
+      $("matbox").style.display = "none";
+      return;
+    }
+    $("name").textContent = s.name || "无名";
+    $("grade").textContent = "境界 " + s.grade;
+    setBar("hp", s.hp, s.hpMax);
+    setBar("mp", s.mp, s.mpMax);
+    setBar("sp", s.sp, s.spMax);
+    setBar("dp", s.dp, s.dpMax);
+    setBar("en", s.health, s.healthMax);
+    setBar("mo", s.mood, s.moodMax);
+    $("age").textContent = s.age;
+    $("life").textContent = s.life;
+    $("hk").textContent = s.hotkeys ? "开" : "关";
+
+    if (s.autoFill !== autoFill) {
+      autoFill = s.autoFill;
+      $("auto").className = "toggle" + (autoFill ? " on" : "");
+    }
+
+    renderMat(s.mat);
+  }
+
+  function renderMat(list) {
+    var box = $("mats");
+    if (!Array.isArray(list) || !list.length) {
+      $("matbox").style.display = "none";
+      return;
+    }
+    $("matbox").style.display = "";
+    $("matcount").textContent = "（" + list.length + " 种，点击可单独添加）";
+    box.innerHTML = "";
+    list.forEach(function (m) {
+      var pill = document.createElement("span");
+      pill.className = "mpill";
+      pill.textContent = m.n;
+      pill.title = "点击添加 " + m.n + "（ID " + m.id + "）";
+      pill.addEventListener("click", function () { act("item", m.id, "1"); });
+      box.appendChild(pill);
+    });
+  }
+
+  function poll() {
+    request("/api/status").then(function (s) {
+      if (!connected) { setConn(true); log("已连接到游戏"); }
+      render(s);
+      loadSkills();
+      loadItems();
+      loadPartners();
+      loadNpcs();
+      loadSchool();
+    }).catch(function () {
+      if (connected) { setConn(false); log("与游戏的连接已断开", true); }
+      else { setConn(false); }
+    });
+  }
+
+  function act(name, value, count) {
+    if (!connected || busy) return;
+    busy = true;
+    setConn(true);
+    var q = "/api/action?name=" + encodeURIComponent(name);
+    if (value !== undefined && value !== null && value !== "") q += "&value=" + encodeURIComponent(value);
+    if (count !== undefined && count !== null && count !== "") q += "&count=" + encodeURIComponent(count);
+
+    request(q).then(function (r) {
+      if (r && r.ok) log(nameText(name) + (value ? "（" + value + (count ? " ×" + count : "") + "）" : ""));
+      else log("执行失败：" + ((r && r.msg) || "未知原因"), true);
+    }).catch(function (e) {
+      log("请求失败：" + e.message, true);
+      setConn(false);
+    }).then(function () {
+      busy = false;
+      setConn(connected);
+      setTimeout(poll, 120);
+    });
+  }
+
+  function nameText(n) {
+    return ({
+      heal: "回满全部状态",
+      money: "增加灵石",
+      exp: "增加修为",
+      basis: "增加资质",
+      lifespan: "增加寿元",
+      breakthrough: "突破当前瓶颈",
+      learn: "学会武技",
+      book: "发放秘籍",
+      item: "添加道具",
+      upmat: "补齐突破材料",
+      intim: "设置好感",
+      npexp: "增加对方修为",
+      marry: "结为道侣",
+      school: "宗门操作",
+      autofill: "切换自动补满",
+      hotkeys: "切换热键"
+    })[n] || n;
+  }
+
+  // ---------------- 武技列表 ----------------
+
+  var TYPE_NAME = { 1: "武技", 2: "灵技", 3: "身法", 4: "心法", 5: "绝技" };
+  var skills = [];
+  var skillsReady = false;
+  var skillType = 0;
+  var skillsShown = 0;
+
+  function loadSkills() {
+    if (skillsReady || !connected) return;
+    request("/api/skills").then(function (r) {
+      if (Array.isArray(r) && r.length) {
+        skills = r;
+        skillsReady = true;
+        renderSkills();
+        log("武技列表已加载，共 " + r.length + " 条");
+      }
+    }).catch(function () { });
+  }
+
+  function renderSkills() {
+    var box = $("skills");
+    var q = ($("q").value || "").trim().toLowerCase();
+
+    var hits = skills.filter(function (s) {
+      if (skillType && s.t !== skillType) return false;
+      if (!q) return true;
+      return (s.n && s.n.toLowerCase().indexOf(q) >= 0) || String(s.id).indexOf(q) >= 0;
+    });
+
+    box.innerHTML = "";
+
+    if (!skills.length) {
+      box.innerHTML = '<div class="empty">' + (connected ? "读取武技配置中…" : "等待游戏连接…") + "</div>";
+      $("skcount").textContent = "";
+      return;
+    }
+
+    if (!hits.length) {
+      box.innerHTML = '<div class="empty">没有匹配的武技</div>';
+      $("skcount").textContent = "共 " + skills.length + " 条";
+      return;
+    }
+
+    var limit = 60;
+    skillsShown = Math.min(limit, hits.length);
+
+    for (var i = 0; i < skillsShown; i++) {
+      var s = hits[i];
+      var row = document.createElement("div");
+      row.className = "srow";
+
+      var nm = document.createElement("div");
+      nm.className = "sn";
+      nm.textContent = s.n;
+      nm.title = s.n + "（ID " + s.id + "）";
+
+      var meta = document.createElement("div");
+      meta.className = "sm";
+      meta.textContent = (TYPE_NAME[s.t] || "武技") + " · 境" + s.g + "-" + s.l + " · " + s.id;
+
+      var b1 = document.createElement("button");
+      b1.textContent = "学会";
+      b1.setAttribute("data-skill", s.id);
+      b1.setAttribute("data-kind", "learn");
+
+      var b2 = document.createElement("button");
+      b2.textContent = "秘籍";
+      b2.setAttribute("data-skill", s.id);
+      b2.setAttribute("data-kind", "book");
+
+      row.appendChild(nm); row.appendChild(meta); row.appendChild(b1); row.appendChild(b2);
+      box.appendChild(row);
+    }
+
+    $("skcount").textContent = "匹配 " + hits.length + " 条" +
+      (hits.length > limit ? "，显示前 " + limit + " 条，用搜索缩小范围" : "");
+  }
+
+  $("skills").addEventListener("click", function (e) {
+    var btn = e.target.closest ? e.target.closest("button[data-skill]") : null;
+    if (!btn) return;
+    act(btn.getAttribute("data-kind"), btn.getAttribute("data-skill"));
+  });
+
+  $("q").addEventListener("input", renderSkills);
+
+  document.querySelectorAll(".chip[data-t]").forEach(function (c) {
+    c.addEventListener("click", function () {
+      document.querySelectorAll(".chip[data-t]").forEach(function (x) { x.className = "chip"; });
+      c.className = "chip on";
+      skillType = parseInt(c.getAttribute("data-t"), 10) || 0;
+      renderSkills();
+    });
+  });
+
+  // ---------------- 道具 / 材料 ----------------
+
+  var items = [];
+  var itemsReady = false;
+  var itemGroup = "";
+
+  function loadItems() {
+    if (itemsReady || !connected) return;
+    request("/api/items").then(function (r) {
+      if (Array.isArray(r) && r.length) {
+        items = r;
+        itemsReady = true;
+        buildGroups();
+        renderItems();
+        log("道具表已加载，共 " + r.length + " 条");
+      }
+    }).catch(function () { });
+  }
+
+  function buildGroups() {
+    var seen = {};
+    var groups = [];
+    items.forEach(function (it) {
+      var g = it.tg || "其他";
+      if (!seen[g]) { seen[g] = 1; groups.push(g); }
+    });
+
+    var box = $("itgroups");
+    box.innerHTML = "";
+    var all = document.createElement("div");
+    all.className = "chip on";
+    all.setAttribute("data-g", "");
+    all.textContent = "全部";
+    box.appendChild(all);
+
+    groups.forEach(function (g) {
+      var c = document.createElement("div");
+      c.className = "chip";
+      c.setAttribute("data-g", g);
+      c.textContent = g;
+      box.appendChild(c);
+    });
+  }
+
+  function renderItems() {
+    var box = $("items");
+    var q = ($("iq").value || "").trim().toLowerCase();
+
+    var hits = items.filter(function (it) {
+      if (itemGroup && (it.tg || "其他") !== itemGroup) return false;
+      if (!q) return true;
+      return (it.n && it.n.toLowerCase().indexOf(q) >= 0) || String(it.id).indexOf(q) >= 0;
+    });
+
+    box.innerHTML = "";
+
+    if (!items.length) {
+      box.innerHTML = '<div class="empty">' + (connected ? "读取道具表…" : "等待游戏连接…") + "</div>";
+      $("itcount").textContent = "";
+      return;
+    }
+
+    if (!hits.length) {
+      box.innerHTML = '<div class="empty">没有匹配的道具</div>';
+      $("itcount").textContent = "共 " + items.length + " 条";
+      return;
+    }
+
+    var limit = 60;
+    var n = Math.min(limit, hits.length);
+
+    for (var i = 0; i < n; i++) {
+      var it = hits[i];
+      var row = document.createElement("div");
+      row.className = "srow";
+
+      var nm = document.createElement("div");
+      nm.className = "sn";
+      nm.textContent = it.n;
+      nm.title = it.n + "（ID " + it.id + "）";
+
+      var meta = document.createElement("div");
+      meta.className = "sm";
+      meta.textContent = (it.tn || "道具") + " · " + it.id;
+
+      var btn = document.createElement("button");
+      btn.textContent = "添加";
+      btn.setAttribute("data-item", it.id);
+
+      row.appendChild(nm); row.appendChild(meta); row.appendChild(btn);
+      box.appendChild(row);
+    }
+
+    $("itcount").textContent = "匹配 " + hits.length + " 条" +
+      (hits.length > limit ? "，显示前 " + limit + " 条，用搜索缩小范围" : "");
+  }
+
+  $("items").addEventListener("click", function (e) {
+    var btn = e.target.closest ? e.target.closest("button[data-item]") : null;
+    if (!btn) return;
+    var c = parseInt($("icount").value, 10);
+    if (!c || c < 1) c = 1;
+    act("item", btn.getAttribute("data-item"), String(c));
+  });
+
+  $("itgroups").addEventListener("click", function (e) {
+    var chip = e.target.closest ? e.target.closest(".chip[data-g]") : null;
+    if (!chip) return;
+    var all = $("itgroups").querySelectorAll(".chip");
+    for (var i = 0; i < all.length; i++) all[i].className = "chip";
+    chip.className = "chip on";
+    itemGroup = chip.getAttribute("data-g") || "";
+    renderItems();
+  });
+
+  $("iq").addEventListener("input", renderItems);
+
+  // 快捷添加：输入完整名字回车，直接添加
+  $("quick").addEventListener("keydown", function (e) {
+    if (e.key !== "Enter") return;
+
+    var q = (this.value || "").trim();
+    if (!q) return;
+
+    // 支持「皇极天剑 3」这种写法，末尾数字当作数量
+    var cnt = null;
+    var parts = q.split(/\s+/);
+    if (parts.length > 1 && /^\d+$/.test(parts[parts.length - 1])) {
+      cnt = parseInt(parts.pop(), 10);
+      q = parts.join(" ");
+    }
+
+    if (!items.length) {
+      log("道具表还没加载好，稍等一秒再试", true);
+      return;
+    }
+
+    var exact = items.filter(function (it) { return it.n === q; });
+    var cand = exact.length ? exact : items.filter(function (it) { return it.n.indexOf(q) >= 0; });
+
+    if (!cand.length) {
+      log("没有找到「" + q + "」，试试少输几个字", true);
+      return;
+    }
+
+    if (cand.length === 1) {
+      var c = cnt || parseInt($("icount").value, 10);
+      if (!c || c < 1) c = 1;
+      act("item", cand[0].id, String(c));
+      this.value = "";
+      return;
+    }
+
+    // 多个匹配 → 转到下面的列表里挑
+    $("iq").value = q;
+    $("iq").scrollIntoView({ behavior: "smooth", block: "center" });
+    $("iq").focus();
+    renderItems();
+    log("「" + q + "」匹配到 " + cand.length + " 个，请在列表里选择");
+  });
+
+  $("iq").addEventListener("keydown", function (e) {
+    if (e.key !== "Enter") return;
+    var box = $("items");
+    var btn = box ? box.querySelector("button[data-item]") : null;
+    if (!btn) return;
+    var c = parseInt($("icount").value, 10);
+    if (!c || c < 1) c = 1;
+    act("item", btn.getAttribute("data-item"), String(c));
+  });
+
+  // ---------------- 伴侣 / 道侣 ----------------
+
+  var partners = [];
+
+  function loadPartners() {
+    if (!connected) return;
+    request("/api/partners").then(function (r) {
+      if (Array.isArray(r)) { partners = r; renderPartners(); }
+    }).catch(function () { });
+  }
+
+  function renderPartners() {
+    var box = $("partners");
+
+    if (!partners.length) {
+      box.innerHTML = '<div class="empty">' +
+        (connected ? "当前没有道侣或配偶" : "等待游戏连接…") + "</div>";
+      $("pcount").textContent = "";
+      return;
+    }
+
+    $("pcount").textContent = "（" + partners.length + " 位）";
+    box.innerHTML = "";
+
+    partners.forEach(function (p, i) {
+      var row = document.createElement("div");
+      row.className = "prow";
+
+      var nm = document.createElement("div");
+      nm.className = "pn";
+      nm.textContent = p.n;
+      nm.title = p.n + "（" + p.id + "）";
+
+      var meta = document.createElement("div");
+      meta.className = "sm";
+      meta.textContent = p.k + " · 境" + p.g + " · 修为 " + p.exp;
+
+      var in1 = document.createElement("input");
+      in1.type = "number"; in1.id = "pi" + i; in1.className = "pin";
+      in1.value = p.intim; in1.title = "好感";
+
+      var b1 = document.createElement("button");
+      b1.textContent = "设好感";
+      b1.addEventListener("click", function () {
+        act("intim", p.id, $("pi" + i).value);
+      });
+
+      var in2 = document.createElement("input");
+      in2.type = "number"; in2.id = "pe" + i; in2.className = "pin";
+      in2.value = 1000; in2.title = "增加修为";
+
+      var b2 = document.createElement("button");
+      b2.textContent = "加修为";
+      b2.addEventListener("click", function () {
+        act("npexp", p.id, $("pe" + i).value);
+      });
+
+      row.appendChild(nm); row.appendChild(meta);
+      row.appendChild(in1); row.appendChild(b1);
+      row.appendChild(in2); row.appendChild(b2);
+      box.appendChild(row);
+    });
+  }
+
+  // ---------------- NPC 搜索 / 结为道侣 ----------------
+
+  var npcs = [];
+  var npcsReady = false;
+
+  function loadNpcs() {
+    if (npcsReady || !connected) return;
+    request("/api/npcs").then(function (r) {
+      if (Array.isArray(r) && r.length) {
+        npcs = r;
+        npcsReady = true;
+        renderNpcResults();
+        log("NPC 名册已加载，共 " + r.length + " 人");
+      }
+    }).catch(function () { });
+  }
+
+  function renderNpcResults() {
+    var box = $("presults");
+    var q = ($("pq").value || "").trim().toLowerCase();
+
+    if (!npcs.length) {
+      box.innerHTML = '<div class="empty">' + (connected ? "读取 NPC 名册…" : "等待游戏连接…") + "</div>";
+      return;
+    }
+
+    if (!q) {
+      box.innerHTML = '<div class="empty">输入名字搜索（名册共 ' + npcs.length + ' 人）</div>';
+      return;
+    }
+
+    var hits = npcs.filter(function (n) {
+      return (n.n && n.n.toLowerCase().indexOf(q) >= 0) || String(n.id).toLowerCase().indexOf(q) >= 0;
+    });
+
+    if (!hits.length) {
+      box.innerHTML = '<div class="empty">没有匹配的 NPC</div>';
+      return;
+    }
+
+    box.innerHTML = "";
+
+    hits.slice(0, 30).forEach(function (n) {
+      var row = document.createElement("div");
+      row.className = "srow";
+
+      var nm = document.createElement("div");
+      nm.className = "sn";
+      nm.textContent = n.n;
+
+      var meta = document.createElement("div");
+      meta.className = "sm";
+      meta.textContent = "境" + n.g + " · 好感 " + n.intim;
+
+      var btn = document.createElement("button");
+      btn.textContent = "官方流程";
+      btn.addEventListener("click", function () {
+        if (!window.confirm("通过游戏官方流程把「" + n.n + "」结为道侣？\n（可能因条件不满足而失败，结果以游戏内关系面板为准）")) return;
+        act("marry", n.id);
+        npcsReady = false;
+      });
+
+      var btn2 = document.createElement("button");
+      btn2.textContent = "强行写入";
+      btn2.title = "直接写双向 lover 列表与好感，绕过游戏判定";
+      btn2.addEventListener("click", function () {
+        if (!window.confirm("强行写入「" + n.n + "」为道侣？\n这会直接改关系数据，建议先备份存档。")) return;
+        act("marry", n.id, "direct");
+        npcsReady = false;
+      });
+
+      row.appendChild(nm); row.appendChild(meta); row.appendChild(btn); row.appendChild(btn2);
+      box.appendChild(row);
+    });
+  }
+
+  $("pq").addEventListener("input", renderNpcResults);
+
+  document.querySelectorAll("button[data-act]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var actName = btn.getAttribute("data-act");
+      var ref = btn.getAttribute("data-val");
+      var val = ref ? $(ref).value : null;
+      act(actName, val);
+    });
+  });
+
+  $("auto").addEventListener("click", function () {
+    if (!connected) return;
+    var next = !autoFill;
+    act("autofill", next ? "1" : "0");
+    autoFill = next;
+    $("auto").className = "toggle" + (next ? " on" : "");
+  });
+
+  $("matall").addEventListener("click", function () {
+    if (connected) act("upmat");
+  });
+
+  // ---------------- 宗门 ----------------
+
+  var school = null;
+
+  function loadSchool() {
+    if (!connected) return;
+    request("/api/school").then(function (s) {
+      if (s && typeof s.inSchool !== "undefined") {
+        school = s;
+        renderSchool();
+      }
+    }).catch(function () { });
+  }
+
+  function renderSchool() {
+    var box = $("schoolbox");
+
+    if (!school || !school.inSchool) {
+      box.innerHTML = '<div class="empty">' +
+        (connected ? "你还没有加入宗门（散修）" : "等待游戏连接…") + "</div>";
+      $("scname").textContent = "";
+      return;
+    }
+
+    $("scname").textContent = school.name + "（" + school.level + " 级）";
+    box.innerHTML = "";
+
+    var stats = [
+      ["灵石", school.money], ["声望", school.reputation], ["信仰", school.faith],
+      ["成员", school.member], ["繁荣", school.prosperous + " / " + school.prosperousMax],
+      ["忠诚", school.loyal], ["药材", school.medicina], ["矿材", school.mine],
+      ["大阵", school.hp + " / " + school.hpMax]
+    ];
+
+    var grid = document.createElement("div");
+    grid.className = "sgrid";
+    stats.forEach(function (p) {
+      var d = document.createElement("div");
+      d.className = "sstat";
+      var k = document.createElement("span");
+      k.textContent = p[0];
+      var v = document.createElement("b");
+      v.textContent = p[1];
+      d.appendChild(k); d.appendChild(v);
+      grid.appendChild(d);
+    });
+    box.appendChild(grid);
+
+    var acts = [
+      ["灵石", "money", 100000],
+      ["声望", "rep", 1000],
+      ["信仰", "faith", 100000],
+      ["忠诚", "loyal", 100],
+      ["药材", "herb", 1000],
+      ["矿材", "mine", 1000]
+    ];
+
+    acts.forEach(function (a, i) {
+      var row = document.createElement("div");
+      row.className = "row";
+
+      var label = document.createElement("label");
+      label.textContent = a[0];
+
+      var input = document.createElement("input");
+      input.type = "number";
+      input.id = "sc" + i;
+      input.value = a[2];
+      input.className = "pin";
+      input.style.flex = "1";
+      input.style.width = "auto";
+
+      var btn = document.createElement("button");
+      btn.textContent = "增加";
+      btn.addEventListener("click", function () {
+        act("school", a[1], $(input.id).value);
+      });
+
+      row.appendChild(label); row.appendChild(input); row.appendChild(btn);
+      box.appendChild(row);
+    });
+
+    var extra = document.createElement("div");
+    extra.className = "row";
+    extra.style.marginTop = "4px";
+
+    var b1 = document.createElement("button");
+    b1.textContent = "繁荣拉满";
+    b1.style.flex = "1";
+    b1.addEventListener("click", function () { act("school", "prosper", "0"); });
+
+    var b2 = document.createElement("button");
+    b2.textContent = "修复宗门大阵";
+    b2.style.flex = "1";
+    b2.addEventListener("click", function () { act("school", "hp", "0"); });
+
+    extra.appendChild(b1); extra.appendChild(b2);
+    box.appendChild(extra);
+  }
+
+  // ---------------- 图鉴（离线数据，不依赖游戏） ----------------
+
+  var CAT = window.CATALOG || [];
+  var catType = "";
+  var catShown = 0;
+  var catHits = [];
+  var CAT_PAGE = 200;
+
+  function catInit() {
+    if (!CAT.length) {
+      $("catlist").innerHTML = '<div class="catmore">图鉴数据缺失（构建时未内联）</div>';
+      return;
+    }
+
+    $("catcount").textContent = "共 " + CAT.length + " 件";
+
+    var counts = {};
+    CAT.forEach(function (it) { counts[it.t] = (counts[it.t] || 0) + 1; });
+    var names = Object.keys(counts).sort(function (a, b) { return counts[b] - counts[a]; });
+
+    var box = $("catgroups");
+    box.innerHTML = "";
+
+    var all = document.createElement("div");
+    all.className = "chip on";
+    all.textContent = "全部 " + CAT.length;
+    all.onclick = function () { setCatType("", all); };
+    box.appendChild(all);
+
+    names.forEach(function (n) {
+      var c = document.createElement("div");
+      c.className = "chip";
+      c.textContent = n + " " + counts[n];
+      c.onclick = function () { setCatType(n, c); };
+      box.appendChild(c);
+    });
+
+    catApply();
+  }
+
+  function setCatType(t, el) {
+    catType = t;
+    var all = $("catgroups").querySelectorAll(".chip");
+    for (var i = 0; i < all.length; i++) all[i].className = "chip";
+    el.className = "chip on";
+    catApply();
+  }
+
+  function catApply() {
+    if (!CAT.length) return;
+
+    var q = ($("catq").value || "").trim().toLowerCase();
+    catHits = CAT.filter(function (it) {
+      if (catType && it.t !== catType) return false;
+      if (!q) return true;
+      return it.n.toLowerCase().indexOf(q) >= 0 || String(it.id).indexOf(q) >= 0;
+    });
+
+    catShown = 0;
+    $("catlist").innerHTML = "";
+    catRender();
+  }
+
+  function catRender() {
+    var box = $("catlist");
+
+    if (!catHits.length) {
+      box.innerHTML = '<div class="catmore">没有匹配的道具</div>';
+      return;
+    }
+
+    var end = Math.min(catShown + CAT_PAGE, catHits.length);
+    var frag = document.createDocumentFragment();
+
+    for (var i = catShown; i < end; i++) {
+      (function (it) {
+        var row = document.createElement("div");
+        row.className = "catrow";
+
+        var nm = document.createElement("div"); nm.className = "nm"; nm.textContent = it.n;
+        var tp = document.createElement("div"); tp.className = "tp"; tp.textContent = it.t;
+        var id = document.createElement("div"); id.className = "id"; id.textContent = it.id;
+
+        row.appendChild(nm); row.appendChild(tp); row.appendChild(id);
+
+        if (connected) {
+          var btn = document.createElement("button");
+          btn.textContent = "添加";
+          btn.addEventListener("click", function () { act("item", it.id, "1"); });
+          row.appendChild(btn);
+        }
+        frag.appendChild(row);
+      })(catHits[i]);
+    }
+
+    catShown = end;
+    box.appendChild(frag);
+
+    var old = box.querySelector(".catmore");
+    if (old) old.remove();
+
+    if (catShown < catHits.length) {
+      var more = document.createElement("div");
+      more.className = "catmore";
+      more.textContent = "还有 " + (catHits.length - catShown) + " 条，点击加载更多";
+      more.onclick = catRender;
+      box.appendChild(more);
+    }
+  }
+
+  $("catq").addEventListener("input", catApply);
+
+  $("tab-console").addEventListener("click", function () {
+    $("pane-console").style.display = "";
+    $("pane-catalog").style.display = "none";
+    $("tab-console").className = "tab on";
+    $("tab-catalog").className = "tab";
+  });
+
+  $("tab-catalog").addEventListener("click", function () {
+    $("pane-console").style.display = "none";
+    $("pane-catalog").style.display = "";
+    $("tab-console").className = "tab";
+    $("tab-catalog").className = "tab on";
+  });
+
+  catInit();
+
+  setConn(false);
+  poll();
+  setInterval(poll, 1000);
+})();
+</script>
+</body>
+</html>

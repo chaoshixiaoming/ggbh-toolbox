@@ -1,0 +1,15 @@
+# 编译期引用程序集（来自游戏本体，禁止提交）
+refs/
+refs_fixed/
+
+# 构建产物
+out/
+*.user
+*.suo
+.vs/
+
+# 由游戏配置生成的图鉴数据
+dist/catalog_data.js
+
+# CHM 解包出来的 API 文档（体积巨大且属于游戏内容）
+api_doc/
