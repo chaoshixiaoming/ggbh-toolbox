@@ -235,6 +235,25 @@
         <input type="number" id="v-life" value="10000" min="0" step="1000">
         <button data-act="lifespan" data-val="v-life">增加</button>
       </div>
+      <div class="row">
+        <label>清理</label>
+        <label style="width:auto;display:flex;align-items:center;gap:4px"><input type="checkbox" id="ct3" checked>装备</label>
+        <label style="width:auto;display:flex;align-items:center;gap:4px"><input type="checkbox" id="ct6" checked>道具</label>
+        <label style="width:auto;display:flex;align-items:center;gap:4px"><input type="checkbox" id="ct5">材料</label>
+        <label style="width:auto;display:flex;align-items:center;gap:4px"><input type="checkbox" id="ct1">丹符</label>
+      </div>
+      <div class="row">
+        <input id="v-worth" type="number" value="20" min="0" class="pin" style="flex:1;width:auto" title="价值上限（0=不限）">
+        <input id="v-level" type="number" value="0" min="0" class="pin" style="flex:1;width:auto" title="品阶上限（0=不限）">
+        <input id="v-stack" type="number" value="5" min="1" class="pin" style="flex:1;width:auto" title="可叠加物品的数量上限">
+        <label style="width:auto;display:flex;align-items:center;gap:4px"><input type="checkbox" id="cstack">含叠加</label>
+        <button id="btnClean">清理</button>
+      </div>
+      <div class="row">
+        <label>背包格</label>
+        <input id="v-bag" type="number" value="999" min="1" step="1" class="pin" style="flex:1;width:auto">
+        <button id="btnBag">设为</button>
+      </div>
 
       <button class="btn-main warn" data-act="breakthrough" style="margin-top:6px">突破当前瓶颈（走游戏判定）</button>
 
@@ -269,6 +288,35 @@
 
     <div class="hint" style="margin-top:12px">
       地图界面里 <b>双击鼠标左键</b> 也能直接传送到指向的格子（读的是地图 UI 当前选中的格子坐标）。
+    </div>
+  </section>
+
+  <section class="card" style="margin-top:16px">
+    <h2>掉落 / 幸运　<span id="dropcount" style="color:var(--dim);font-weight:400;letter-spacing:0"></span></h2>
+
+    <div class="hint" style="margin:0 0 12px">
+      副本掉落由 <code>GameItemReward</code> 的权重决定，且带 <code>noLuckAffect</code> 标记——
+      <b>幸运参与掉落判定</b>。所以这里走提升幸运，而不是硬改权重（改权重只会改变物品间的相对概率）。
+    </div>
+
+    <div class="row">
+      <label>幸运</label>
+      <input id="luckv" type="number" value="1000" min="1" step="100" class="pin" style="flex:1;width:auto">
+      <button id="btnLuck">提升幸运</button>
+    </div>
+
+    <div class="row" style="margin-top:10px">
+      <button class="primary" id="btnBattleLoot" style="flex:1">战后奖励：开</button>
+      <button id="btnReward100" style="flex:1" title="会让掉落函数每次返回 20 条，实测会卡死，已停用">掉落百分百（已停用）</button>
+    </div>
+
+    <div class="row" style="margin-top:10px">
+      <button id="btnDropMax" style="flex:1">规则表拉满（可能无效）</button>
+      <button id="btnDropRestore" style="flex:1">恢复规则表</button>
+    </div>
+
+    <div class="skilllist" id="droplist" style="max-height:200px;margin-top:10px">
+      <div class="empty">等待游戏连接…</div>
     </div>
   </section>
 
@@ -524,6 +572,14 @@
       luckdel: "移除气运",
       luckcustom: "自定义气运",
       unlockmap: "解锁全图",
+      dropmax: "爆率拉满",
+      luckup: "提升幸运",
+      reward100: "掉落百分百",
+      battleloot: "战后奖励",
+      bagsize: "设置背包格",
+      cleanbag: "清理背包",
+      cleanbag2: "清理背包",
+      droprestore: "恢复爆率",
       tp: "传送",
       autofill: "切换自动补满",
       hotkeys: "切换热键"
@@ -956,6 +1012,35 @@
     $("auto").className = "toggle" + (next ? " on" : "");
   });
 
+  $("btnClean").addEventListener("click", function () {
+    if (!connected) return;
+
+    var types = [];
+    if ($("ct3").checked) types.push(3);
+    if ($("ct6").checked) types.push(6);
+    if ($("ct5").checked) types.push(5);
+    if ($("ct1").checked) types.push(1);
+    if (!types.length) { log("至少勾选一种类型", true); return; }
+
+    var worth = parseInt($("v-worth").value, 10); if (isNaN(worth)) worth = 20;
+    var level = parseInt($("v-level").value, 10); if (isNaN(level)) level = 0;
+    var stack = parseInt($("v-stack").value, 10); if (isNaN(stack) || stack < 1) stack = 5;
+    var allowStack = $("cstack").checked ? "1" : "0";
+
+    var desc = "类型 [" + types.join(",") + "] 价值≤" + worth + " 品阶≤" + level
+      + (allowStack === "1" ? (" 含叠加(≤" + stack + ")") : " 不含叠加");
+    if (!window.confirm("清理条件：" + desc + "\n\n删除不可恢复，建议先存档。确定？")) return;
+
+    act("cleanbag2", types.join(",") + ";" + worth + ";" + level + ";" + allowStack + ";" + stack);
+  });
+
+  $("btnBag").addEventListener("click", function () {
+    if (!connected) return;
+    var v = parseInt($("v-bag").value, 10);
+    if (!v || v < 1) { log("数值无效", true); return; }
+    act("bagsize", String(v));
+  });
+
   $("matall").addEventListener("click", function () {
     if (connected) act("upmat");
   });
@@ -974,6 +1059,96 @@
     var y = parseInt($("ty").value, 10);
     if (!x || !y || x < 1 || y < 1) { log("坐标无效", true); return; }
     act("tp", x, String(y));
+  });
+
+  // ---------------- 副本爆率 ----------------
+
+  var dropRows = [];
+
+  function loadDrop() {
+    if (!connected) return;
+    request("/api/droprate").then(function (r) {
+      if (Array.isArray(r)) { dropRows = r; renderDrop(); }
+    }).catch(function () { });
+  }
+
+  function renderDrop() {
+    var box = $("droplist");
+
+    if (!dropRows.length) {
+      box.innerHTML = '<div class="empty">' + (connected ? "读取爆率表…" : "等待游戏连接…") + "</div>";
+      $("dropcount").textContent = "";
+      return;
+    }
+
+    $("dropcount").textContent = "（" + dropRows.length + " 条规则）";
+    box.innerHTML = "";
+
+    dropRows.slice(0, 80).forEach(function (d) {
+      var row = document.createElement("div");
+      row.className = "srow";
+
+      var nm = document.createElement("div");
+      nm.className = "sn";
+      nm.textContent = "规则 " + d.id;
+
+      var meta = document.createElement("div");
+      meta.className = "sm";
+      meta.textContent = "小怪 " + d.m + " · 精英 " + d.e + " · BOSS " + d.b;
+
+      row.appendChild(nm); row.appendChild(meta);
+      box.appendChild(row);
+    });
+
+    if (dropRows.length > 80) {
+      var more = document.createElement("div");
+      more.className = "catmore";
+      more.textContent = "共 " + dropRows.length + " 条，只显示前 80 条";
+      box.appendChild(more);
+    }
+  }
+
+  $("btnDropMax").addEventListener("click", function () {
+    if (!connected) return;
+    if (!window.confirm("把所有副本爆率拉到当前值的 10 倍（上限 10 万）？\n可以点「恢复原始」还原。")) return;
+    act("dropmax");
+    setTimeout(loadDrop, 900);
+  });
+
+  $("btnLuck").addEventListener("click", function () {
+    if (!connected) return;
+    var v = parseInt($("luckv").value, 10);
+    if (!v || v < 1) { log("数值无效", true); return; }
+    act("luckup", String(v));
+  });
+
+  var reward100On = false;
+
+  function syncReward100() {
+    var b = $("btnReward100");
+    b.textContent = "掉落百分百：" + (reward100On ? "开" : "关");
+    b.className = reward100On ? "primary" : "";
+  }
+
+  var battleLootOn = true;
+
+  $("btnBattleLoot").addEventListener("click", function () {
+    if (!connected) return;
+    battleLootOn = !battleLootOn;
+    act("battleloot", battleLootOn ? "1" : "0");
+    var b = $("btnBattleLoot");
+    b.textContent = "战后奖励：" + (battleLootOn ? "开" : "关");
+    b.className = battleLootOn ? "primary" : "";
+  });
+
+  $("btnReward100").addEventListener("click", function () {
+    window.alert("该功能已停用：它会让掉落函数每次返回 20 条，调用频繁时会把游戏卡死。\n现在改用「战后奖励」。");
+  });
+
+  $("btnDropRestore").addEventListener("click", function () {
+    if (!connected) return;
+    act("droprestore");
+    setTimeout(loadDrop, 900);
   });
 
   // ---------------- 气运 ----------------

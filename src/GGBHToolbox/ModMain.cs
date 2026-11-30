@@ -11,7 +11,7 @@ using HarmonyLib;
 using MelonLoader;
 using UnityEngine;
 
-[assembly: MelonInfo(typeof(GGBHToolbox.Toolbox), "八荒工具箱", "2.13.2", "dsh")]
+[assembly: MelonInfo(typeof(GGBHToolbox.Toolbox), "八荒工具箱", "2.20.0", "dsh")]
 [assembly: MelonGame(null, null)]
 
 namespace GGBHToolbox
@@ -24,7 +24,7 @@ namespace GGBHToolbox
     public class Toolbox : MelonMod
     {
         private const string TAG = "[八荒工具箱] ";
-        private const string VERSION = "2.13.2";
+        private const string VERSION = "2.20.0";
         private const int PORT = 47653;
         private const int MONEY_ADD = 100000;
         private const int EXP_ADD = 5000;
@@ -81,6 +81,24 @@ namespace GGBHToolbox
             StartServer();
             MelonLogger.Msg("已加载 v" + VERSION + "，网页控制台: http://127.0.0.1:" + PORT + "/");
 
+            try
+            {
+                HarmonyLib.Harmony h = new HarmonyLib.Harmony("dsh.ggbh.reward100");
+                var mi = AccessTools.Method(typeof(ConfGameItemReward), "GetItems", new Type[] { typeof(int), typeof(WorldUnitBase) });
+                if (mi == null)
+                {
+                    MelonLogger.Warning("找不到 ConfGameItemReward.GetItems，掉落百分百不可用");
+                }
+                else
+                {
+                    // 该补丁会让 GetItems 每次返回 20 条，调用频率高时会卡死（实测过），已停用。
+                    MelonLogger.Msg("掉落百分百补丁已停用（改用战后直接发奖励）");
+                }
+            }
+            catch (Exception e)
+            {
+                MelonLogger.Error("掉落补丁挂载失败: " + e.Message);
+            }
             // 双击传送改为直接读 SceneType.map.world.curSelectPoint，
             // 不再依赖 Harmony 注入（IL2CPP 下给 Vector2Int 参数的方法挂 Postfix 会失败）。
         }
@@ -103,7 +121,19 @@ namespace GGBHToolbox
                 if (_wantSchool) { _wantSchool = false; RebuildSchool(); }
                 if (_wantLucks) { _wantLucks = false; RebuildLucks(); }
                 if (_wantLuckPool && _luckPoolJson == null) TryBuildLuckPool();
+                if (_wantDrop) { _wantDrop = false; RebuildDropRates(); }
 
+                EnsureBattleHook();
+                if (_noCd && Time.unscaledTime - _lastNoCdApply >= 0.2f)
+                {
+                    _lastNoCdApply = Time.unscaledTime;
+                    ApplyNoCd();
+                }
+                if (_autoAttack && Time.unscaledTime - _lastAutoAtk >= _autoInterval)
+                {
+                    _lastAutoAtk = Time.unscaledTime;
+                    TryAutoAttack();
+                }
                 HandleMapDoubleClick();
 
                 if (_hotkeyPause > 0) { _hotkeyPause--; return; }
@@ -237,6 +267,16 @@ namespace GGBHToolbox
                 case "luckdel": LuckDel(n); break;
                 case "luckcustom": LuckCustom(a1, a2); break;
                 case "unlockmap": UnlockMap(); break;
+                case "dropmax": DropMax(); break;
+                case "luckup": AddLuck(n); break;
+                case "reward100": ToggleReward100(n); break;
+                case "battleloot": ToggleBattleLoot(n); break;
+                case "bagsize": SetBagSize(n); break;
+                case "cleanbag": CleanBag(n); break;
+                case "cleanbag2": CleanBagEx(a1); break;
+                case "autoattack": ToggleAutoAttack(n); break;
+                case "nocd": ToggleNoCd(n); break;
+                case "droprestore": DropRestore(); break;
                 case "tp": Teleport(n, ParseInt(a2, 0)); break;
                 case "autofill": _autoFill = a1 == "1"; Tip(_autoFill ? "自动补满：开" : "自动补满：关"); break;
                 case "hotkeys": _enabled = a1 == "1"; break;
@@ -1388,6 +1428,611 @@ namespace GGBHToolbox
             }
         }
 
+        // ---------------- 副本爆率 ----------------
+
+        private static volatile string _dropJson = "[]";
+        private static volatile bool _wantDrop;
+        private static Dictionary<int, int[]> _dropOrigin;   // id -> [monst, elite, boss]
+
+        private static Il2CppSystem.Collections.Generic.List<ConfRuleDungeonDropItem> DropList()
+        {
+            try
+            {
+                if (g.conf == null || g.conf.ruleDungeonDrop == null) return null;
+                var l = g.conf.ruleDungeonDrop._allConfList;
+                return l;
+            }
+            catch (Exception) { return null; }
+        }
+
+        private static void RebuildDropRates()
+        {
+            StringBuilder sb = new StringBuilder(16 * 1024);
+            sb.Append('[');
+            bool first = true;
+
+            try
+            {
+                var list = DropList();
+                if (list != null)
+                {
+                    for (int i = 0; i < list.Count; i++)
+                    {
+                        ConfRuleDungeonDropItem it = list[i];
+                        if (it == null) continue;
+
+                        if (!first) sb.Append(',');
+                        first = false;
+                        sb.AppendFormat("{{\"id\":{0},\"m\":{1},\"e\":{2},\"b\":{3}}}", it.id, it.monstDrop, it.eliteDrop, it.bossDrop);
+                    }
+                }
+            }
+            catch (Exception e)
+            {
+                MelonLogger.Warning("读取爆率失败: " + e.Message);
+            }
+
+            sb.Append(']');
+            _dropJson = sb.ToString();
+        }
+
+        /// <summary>
+        /// 把副本爆率拉到当前值的 10 倍（上限 100000）。首次执行会记录原始值，供恢复用。
+        /// </summary>
+        private static void DropMax()
+        {
+            try
+            {
+                var list = DropList();
+                if (list == null || list.Count == 0) { Tip("读取不到副本爆率表"); return; }
+
+                if (_dropOrigin == null) _dropOrigin = new Dictionary<int, int[]>();
+
+                int changed = 0;
+                int sampleBefore = -1, sampleAfter = -1;
+
+                for (int i = 0; i < list.Count; i++)
+                {
+                    ConfRuleDungeonDropItem it = list[i];
+                    if (it == null) continue;
+
+                    if (!_dropOrigin.ContainsKey(it.id))
+                        _dropOrigin[it.id] = new int[] { it.monstDrop, it.eliteDrop, it.bossDrop };
+
+                    if (sampleBefore < 0) sampleBefore = it.bossDrop;
+
+                    it.monstDrop = Scale(it.monstDrop);
+                    it.eliteDrop = Scale(it.eliteDrop);
+                    it.bossDrop = Scale(it.bossDrop);
+
+                    if (sampleAfter < 0) sampleAfter = it.bossDrop;
+                    changed++;
+                }
+
+                Tip("副本爆率已拉满：" + changed + " 条");
+                MelonLogger.Msg("爆率拉满: " + changed + " 条，bossDrop 示例 " + sampleBefore + " -> " + sampleAfter);
+                _wantDrop = true;
+            }
+            catch (Exception e)
+            {
+                MelonLogger.Error("爆率拉满失败: " + e.Message);
+                Tip("爆率拉满失败，详见日志");
+            }
+        }
+
+        private static int Scale(int v)
+        {
+            long n = (long)v * 10L;
+            if (n > 100000L) n = 100000L;
+            if (n < 1000L) n = 1000L;   // 原本是 0 的也至少给到 1000
+            return (int)n;
+        }
+
+        private static void DropRestore()
+        {
+            try
+            {
+                if (_dropOrigin == null || _dropOrigin.Count == 0) { Tip("没有可恢复的原始值"); return; }
+                var list = DropList();
+                if (list == null) { Tip("读取不到副本爆率表"); return; }
+
+                int n = 0;
+                for (int i = 0; i < list.Count; i++)
+                {
+                    ConfRuleDungeonDropItem it = list[i];
+                    if (it == null) continue;
+
+                    int[] o;
+                    if (!_dropOrigin.TryGetValue(it.id, out o)) continue;
+
+                    it.monstDrop = o[0];
+                    it.eliteDrop = o[1];
+                    it.bossDrop = o[2];
+                    n++;
+                }
+                Tip("已恢复原始爆率：" + n + " 条");
+                _wantDrop = true;
+            }
+            catch (Exception e)
+            {
+                MelonLogger.Error("恢复爆率失败: " + e.Message);
+            }
+        }
+
+        /// <summary>
+        /// 提升幸运。GameItemReward 里有 noLuckAffect 标记，说明幸运参与掉落判定，
+        /// 这是游戏自带机制，比硬改权重安全。
+        /// </summary>
+        private static void AddLuck(int n)
+        {
+            WorldUnitBase u = GetPlayer();
+            if (u == null) { Tip("还没有进入存档"); return; }
+            if (n <= 0) n = 1000;
+
+            try
+            {
+                WorldUnitDynData d = u.data.dynUnitData;
+                DynInt luck = d.luck;
+
+                int before = luck.value;
+                int mn = luck.minValue;
+                int mx = luck.maxValue;
+                int baseBefore = luck.baseValue;
+
+                // 先尝试抬高钳制上限，再写 baseValue
+                try { luck.mMaxValue = mx + n; } catch (Exception) { }
+                try { luck.UpdateClampValue(); } catch (Exception) { }
+                luck.baseValue = baseBefore + n;
+
+                int after = luck.value;
+
+                Tip("幸运 " + before + " → " + after + "（钳制 " + mn + "~" + mx + "）");
+                MelonLogger.Msg("幸运: " + before + " -> " + after + " | 钳制=" + mn + "~" + mx + " | base " + baseBefore + " -> " + luck.baseValue);
+            }
+            catch (Exception e)
+            {
+                MelonLogger.Error("提升幸运失败: " + e.Message);
+            }
+        }
+        // ---------------- 掉落百分百（实验） ----------------
+
+        internal static volatile bool Reward100;
+
+        /// <summary>取出某个 rewardID 下的全部配置行（忽略权重与条件）</summary>
+        internal static Il2CppSystem.Collections.Generic.List<ConfGameItemRewardItem> GetAllRewardItems(int rewardID)
+        {
+            try
+            {
+                if (g.conf == null || g.conf.gameItemReward == null) return null;
+                var all = g.conf.gameItemReward._allConfList;
+                if (all == null) return null;
+
+                // 单个 rewardID 最多 321 条（8015221），全给会卡死，这里封顶 20 条
+                const int MAX_ITEMS = 20;
+
+                var result = new Il2CppSystem.Collections.Generic.List<ConfGameItemRewardItem>();
+                for (int i = 0; i < all.Count; i++)
+                {
+                    ConfGameItemRewardItem it = all[i];
+                    if (it == null || it.rewardID != rewardID) continue;
+                    result.Add(it);
+                    if (result.Count >= MAX_ITEMS) break;
+                }
+                return result;
+            }
+            catch (Exception) { return null; }
+        }
+
+        private static void ToggleReward100(int on)
+        {
+            Reward100 = on != 0;
+            Tip(Reward100 ? "掉落百分百：开（每次掉落取该组全部条目）" : "掉落百分百：关");
+            MelonLogger.Msg("掉落百分百 = " + (Reward100 ? "开" : "关"));
+        }
+        /// <summary>
+        /// 设置背包格子数。propGridNum 是 DynInt，默认有钳制上限，先抬上限再写 baseValue。
+        /// </summary>
+        private static void SetBagSize(int n)
+        {
+            WorldUnitBase u = GetPlayer();
+            if (u == null) { Tip("还没有进入存档"); return; }
+            if (n <= 0) n = 999;
+
+            try
+            {
+                WorldUnitDynData d = u.data.dynUnitData;
+                DynInt g = d.propGridNum;
+
+                int before = g.value;
+                int baseBefore = g.baseValue;
+                int mx = g.maxValue;
+                int delta = n - before;
+
+                bool hasGetter = false;
+                try { hasGetter = g.onBaseValueGetCall != null; } catch (Exception) { }
+
+                bool key1 = false, key2 = false, key3 = false;
+                try { key1 = global::g.conf.roleEffect.ContainsKey("propGridNum"); } catch (Exception) { }
+                try { key2 = global::g.conf.roleEffect.ContainsKey("propGrid"); } catch (Exception) { }
+                try { key3 = global::g.conf.roleEffect.ContainsKey("bagGridNum"); } catch (Exception) { }
+
+                MelonLogger.Msg("背包诊断: value=" + before + " base=" + baseBefore + " max=" + mx
+                    + " getter=" + hasGetter + " key[propGridNum]=" + key1 + " key[propGrid]=" + key2 + " key[bagGridNum]=" + key3);
+
+                // 1) 直接写 baseValue
+                if (n > mx)
+                {
+                    try { g.mMaxValue = n; } catch (Exception) { }
+                    try { g.UpdateClampValue(); } catch (Exception) { }
+                }
+                g.baseValue = baseBefore + delta;
+
+                // 2) 走游戏自己的属性加成接口
+                if (g.value == before && key1)
+                {
+                    try
+                    {
+                        global::g.conf.roleEffect.AddValueBase(u, "propGridNum", delta, false);
+                        MelonLogger.Msg("背包: 已通过 AddValueBase(propGridNum) 加成 " + delta);
+                    }
+                    catch (Exception e1) { MelonLogger.Warning("AddValueBase 失败: " + e1.Message); }
+                }
+
+                // 3) getter 驱动的 DynInt：用最终值偏移
+                if (g.value != n)
+                {
+                    try
+                    {
+                        g.SetOffestFixVal(n - g.value);
+                        MelonLogger.Msg("背包: SetOffestFixVal(" + (n - before) + ")");
+                    }
+                    catch (Exception e2) { MelonLogger.Warning("SetOffestFixVal 失败: " + e2.Message); }
+                }
+
+                Tip("背包格 " + before + " → " + g.value);
+                MelonLogger.Msg("背包格: " + before + " -> " + g.value);
+            }
+            catch (Exception e)
+            {
+                MelonLogger.Error("设置背包格失败: " + e.Message);
+                Tip("设置失败，详见日志");
+            }
+        }
+
+
+
+        // ---------------- 清理背包 ----------------
+
+        /// <summary>
+        /// 清理低价值杂物：只删「道具(类6) / 装备(类3)」中单件价值 ≤ 20 且不可叠加的，
+        /// 排除灵石等货币(类0)与特殊(类7)。返回删除条数。
+        /// </summary>
+        private static int CleanBag(int worthLimit)
+        {
+            WorldUnitBase u = GetPlayer();
+            if (u == null) { Tip("还没有进入存档"); return 0; }
+            if (worthLimit <= 0) worthLimit = 20;
+
+            int removed = 0;
+            try
+            {
+                var props = u.data.unitData.propData;
+                if (props == null) { Tip("读不到背包"); return 0; }
+
+                var all = props.allProps;
+                if (all == null) return 0;
+
+                // 倒序遍历，边删边移除
+                for (int i = all.Count - 1; i >= 0; i--)
+                {
+                    var pd = all[i];
+                    if (pd == null) continue;
+
+                    ConfItemPropsItem conf = null;
+                    try { conf = pd.propsItem; } catch (Exception) { }
+                    if (conf == null) continue;
+
+                    int type = conf.type;
+                    if (type != 3 && type != 6) continue;      // 只清装备与道具
+                    if (conf.worth > worthLimit) continue;     // 只清低价值
+                    if (conf.isOverlay != 0) continue;         // 可叠加的留着
+
+                    try
+                    {
+                        u.data.CostPropItem(pd, false);
+                        removed++;
+                    }
+                    catch (Exception) { }
+                }
+
+                Tip("清理完成：移除 " + removed + " 件（价值≤" + worthLimit + "）");
+                MelonLogger.Msg("清理背包: 移除 " + removed + " 件，价值上限=" + worthLimit);
+            }
+            catch (Exception e)
+            {
+                MelonLogger.Error("清理背包失败: " + e.Message);
+                Tip("清理失败，详见日志");
+            }
+            return removed;
+        }
+        /// <summary>
+        /// 进阶清理。spec 格式：类型列表;价值上限;品阶上限;是否含可叠加;叠加数量上限
+        /// 例如 "3,6;20;0;1;5"
+        /// 品阶上限为 0 表示不限制。
+        /// </summary>
+        private static void CleanBagEx(string spec)
+        {
+            WorldUnitBase u = GetPlayer();
+            if (u == null) { Tip("还没有进入存档"); return; }
+
+            string[] p = (spec ?? "").Split(';');
+
+            HashSet<int> types = new HashSet<int>();
+            if (p.Length > 0 && !string.IsNullOrEmpty(p[0]))
+            {
+                string[] ts = p[0].Split(',');
+                for (int i = 0; i < ts.Length; i++)
+                {
+                    int t;
+                    if (int.TryParse(ts[i], out t)) types.Add(t);
+                }
+            }
+            if (types.Count == 0) { types.Add(3); types.Add(6); }
+
+            int worthLimit = p.Length > 1 ? ParseInt(p[1], 20) : 20;
+            int levelLimit = p.Length > 2 ? ParseInt(p[2], 0) : 0;
+            bool allowStack = p.Length > 3 && p[3] == "1";
+            int maxStack = p.Length > 4 ? ParseInt(p[4], 5) : 5;
+
+            int removed = 0;
+            int skippedStack = 0;
+
+            try
+            {
+                var props = u.data.unitData.propData;
+                if (props == null) { Tip("读不到背包"); return; }
+
+                var all = props.allProps;
+                if (all == null) return;
+
+                for (int i = all.Count - 1; i >= 0; i--)
+                {
+                    var pd = all[i];
+                    if (pd == null) continue;
+
+                    ConfItemPropsItem conf = null;
+                    try { conf = pd.propsItem; } catch (Exception) { }
+                    if (conf == null) continue;
+
+                    if (!types.Contains(conf.type)) continue;
+                    if (worthLimit > 0 && conf.worth > worthLimit) continue;
+                    if (levelLimit > 0 && conf.level > levelLimit) continue;
+
+                    bool overlay = conf.isOverlay != 0;
+                    if (overlay)
+                    {
+                        if (!allowStack) { skippedStack++; continue; }
+                        if (pd.propsCount > maxStack) { skippedStack++; continue; }
+                    }
+
+                    try
+                    {
+                        u.data.CostPropItem(pd, false);
+                        removed++;
+                    }
+                    catch (Exception) { }
+                }
+
+                Tip("清理完成：移除 " + removed + " 件，跳过叠加 " + skippedStack + " 件");
+                MelonLogger.Msg("清理(进阶): 移除 " + removed + " 件，跳过叠加 " + skippedStack
+                    + " | 类型=" + p[0] + " 价值≤" + worthLimit + " 品阶≤" + levelLimit
+                    + " 含叠加=" + allowStack + " 叠加上限=" + maxStack);
+            }
+            catch (Exception e)
+            {
+                MelonLogger.Error("进阶清理失败: " + e.Message);
+                Tip("清理失败，详见日志");
+            }
+        }
+        // ---------------- 自动攻击 ----------------
+
+        private static bool _autoAttack;
+        private static float _lastAutoAtk;
+        private static float _autoInterval = 0.35f;
+        private static GUIStyle _btnStyle;
+
+        private static void ToggleAutoAttack(int on)
+        {
+            _autoAttack = on != 0;
+            Tip(_autoAttack ? "自动攻击：开" : "自动攻击：关");
+            MelonLogger.Msg("自动攻击 = " + (_autoAttack ? "开" : "关"));
+        }
+
+        private static void TryAutoAttack()
+        {
+            try
+            {
+                if (SceneType.battle == null) return;
+
+                var map = SceneType.battle.battleMap;
+                if (map == null) return;
+
+                UnitCtrlPlayer ctrl = map.playerUnitCtrl;
+                if (ctrl == null) return;
+
+                UnitPlayerInputCtrl ic = ctrl.inputCtrl;
+                if (ic == null) return;
+
+                ic.UseSkill(MartialType.SkillLeft);
+            }
+            catch (Exception) { }
+        }
+
+        private static bool _noCd;
+        private static float _lastNoCdApply;
+
+        private static void ToggleNoCd(int on)
+        {
+            _noCd = on != 0;
+            Tip(_noCd ? "无CD/无限技能：开" : "无CD/无限技能：关");
+            MelonLogger.Msg("无CD = " + (_noCd ? "开" : "关"));
+        }
+
+        /// <summary>把玩家所有技能的 cd 与 mpCost 归零</summary>
+        private static void ApplyNoCd()
+        {
+            try
+            {
+                if (SceneType.battle == null) return;
+                var map = SceneType.battle.battleMap;
+                if (map == null) return;
+                UnitCtrlPlayer ctrl = map.playerUnitCtrl;
+                if (ctrl == null) return;
+
+                var skills = ctrl.skills;
+                if (skills == null) return;
+
+                for (int i = 0; i < skills.Count; i++)
+                {
+                    SkillAttack atk = skills[i];
+                    if (atk == null) continue;
+
+                    SkillDataAttack d = atk.data;
+                    if (d == null) continue;
+
+                    try { if (d.cd.value != 0) d.cd.baseValue = 0; } catch (Exception) { }
+                    try { if (d.mpCost.value != 0) d.mpCost.baseValue = 0; } catch (Exception) { }
+                }
+            }
+            catch (Exception) { }
+        }
+
+        /// <summary>左下角开关：用 IMGUI 画在游戏画面上</summary>
+        public override void OnGUI()
+        {
+            try
+            {
+                if (_btnStyle == null)
+                {
+                    _btnStyle = GUI.skin.button;   // IL2CPP 下没有拷贝构造，直接用皮肤里的按钮样式
+                    _btnStyle.fontSize = 15;
+                    _btnStyle.alignment = TextAnchor.MiddleCenter;
+                }
+
+                float w = 132f, h = 38f;
+                Rect r = new Rect(Screen.width - w - 14f, 14f, w, h);   // 右上角
+
+                string label = _autoAttack ? "自动攻击：开" : "自动攻击：关";
+                _btnStyle.normal.textColor = _autoAttack ? Color.green : Color.white;
+
+                if (GUI.Button(r, label, _btnStyle))
+                {
+                    _autoAttack = !_autoAttack;
+                    MelonLogger.Msg("自动攻击 = " + (_autoAttack ? "开" : "关"));
+                }
+
+                Rect r2 = new Rect(Screen.width - w - 14f, 14f + h + 6f, w, h);
+                _btnStyle.normal.textColor = _noCd ? Color.green : Color.white;
+                if (GUI.Button(r2, _noCd ? "无CD：开" : "无CD：关", _btnStyle))
+                {
+                    _noCd = !_noCd;
+                    MelonLogger.Msg("无CD = " + (_noCd ? "开" : "关"));
+                }
+            }
+            catch (Exception) { }
+        }
+        // ---------------- 战后奖励 ----------------
+
+        private static bool _battleLootOn = true;
+        private static bool _battleHooked;
+        private static Il2CppSystem.Action<ETypeData> _battleCb;
+        private static float _lastBattleLoot;
+        private static List<int> _lootPool;
+        private static readonly System.Random _rng = new System.Random();
+
+        private static void EnsureBattleHook()
+        {
+            if (_battleHooked) return;
+            try
+            {
+                if (g.events == null) return;
+                _battleCb = (Il2CppSystem.Action<ETypeData>)OnBattleEnd;
+                g.events.On(EBattleType.BattleEnd, _battleCb);
+                _battleHooked = true;
+                MelonLogger.Msg("已监听战斗结束事件");
+            }
+            catch (Exception e)
+            {
+                MelonLogger.Error("监听战斗结束失败: " + e.Message);
+            }
+        }
+
+        /// <summary>战斗结束：给灵石 + 若干稀有材料。走 RewardPropMoney / RewardPropItem，完全可控。</summary>
+        private static void OnBattleEnd(ETypeData e)
+        {
+            try
+            {
+                if (!_battleLootOn) return;
+                if (Time.unscaledTime - _lastBattleLoot < 5f) return;   // 防抖，避免一次战斗多次结算
+                _lastBattleLoot = Time.unscaledTime;
+
+                WorldUnitBase u = GetPlayer();
+                if (u == null) return;
+
+                u.data.RewardPropMoney(50000);
+
+                BuildLootPool();
+                int given = 0;
+                if (_lootPool != null && _lootPool.Count > 0)
+                {
+                    int n = CommonTool.Random(2, 5);
+                    for (int i = 0; i < n; i++)
+                    {
+                        int id = _lootPool[_rng.Next(_lootPool.Count)];
+                        int count = CommonTool.Random(1, 4);
+                        try { u.data.RewardPropItem(id, count, false); given++; }
+                        catch (Exception) { }
+                    }
+                }
+
+                Tip("战斗奖励：灵石 +50000，材料 " + given + " 种");
+                MelonLogger.Msg("战后奖励: 灵石+50000, 材料 " + given + " 种");
+            }
+            catch (Exception ex)
+            {
+                MelonLogger.Warning("战后奖励失败: " + ex.Message);
+            }
+        }
+
+        private static void BuildLootPool()
+        {
+            if (_lootPool != null) return;
+            _lootPool = new List<int>();
+            try
+            {
+                if (g.conf == null || g.conf.itemRarityMaterials == null) return;
+                var list = g.conf.itemRarityMaterials._allConfList;
+                if (list == null) return;
+
+                for (int i = 0; i < list.Count; i++)
+                {
+                    var it = list[i];
+                    if (it != null && it.id > 0) _lootPool.Add(it.id);
+                }
+                MelonLogger.Msg("战后奖励材料池: " + _lootPool.Count + " 种");
+            }
+            catch (Exception e)
+            {
+                MelonLogger.Warning("构建材料池失败: " + e.Message);
+            }
+        }
+
+        private static void ToggleBattleLoot(int on)
+        {
+            _battleLootOn = on != 0;
+            Tip(_battleLootOn ? "战后奖励：开" : "战后奖励：关");
+            MelonLogger.Msg("战后奖励 = " + (_battleLootOn ? "开" : "关"));
+        }
         // ---------------- 状态快照（每帧刷新，HTTP 线程只读字符串）----------------
 
         private static void UpdateStatus()
@@ -1601,6 +2246,13 @@ namespace GGBHToolbox
                 return;
             }
 
+            if (route == "/api/droprate")
+            {
+                _wantDrop = true;
+                WriteJson(ns, _dropJson);
+                return;
+            }
+
             if (route == "/api/lucks")
             {
                 _wantLucks = true;
@@ -1734,6 +2386,16 @@ namespace GGBHToolbox
                 case "luckdel":
                 case "luckcustom":
                 case "unlockmap":
+                case "dropmax":
+                case "droprestore":
+                case "luckup":
+                case "reward100":
+                case "battleloot":
+                case "bagsize":
+                case "cleanbag":
+                case "cleanbag2":
+                case "autoattack":
+                case "nocd":
                 case "tp":
                 case "autofill":
                 case "hotkeys":
@@ -1948,6 +2610,25 @@ namespace GGBHToolbox
             {
                 MelonLogger.Warning("探针 " + method + " 失败: " + e.Message);
             }
+        }
+    }
+
+    /// <summary>
+    /// 掉落百分百：Postfix 替换 GetItems 的返回值，返回该 rewardID 下的全部条目。
+    /// 参数只有 int 和 WorldUnitBase，没有 struct，IL2CPP 下可以正常注入。
+    /// </summary>
+    [HarmonyPatch(typeof(ConfGameItemReward), "GetItems")]
+    internal static class Patch_Reward100
+    {
+        private static void Postfix(int rewardID, ref Il2CppSystem.Collections.Generic.List<ConfGameItemRewardItem> __result)
+        {
+            try
+            {
+                if (!Toolbox.Reward100) return;
+                var all = Toolbox.GetAllRewardItems(rewardID);
+                if (all != null && all.Count > 0) __result = all;
+            }
+            catch (Exception) { }
         }
     }
 }
